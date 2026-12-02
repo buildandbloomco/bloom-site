@@ -84,7 +84,10 @@ export interface EventPlan {
   requests: EventRequest[];
   /** Turn a part of the suite on or off by hand. Not set = follow their services. */
   modules: Partial<Record<ModuleId, "on" | "off">>;
+  /** Changes that happen when they accept a proposal option, keyed by the option's id (for example, Enhanced raises the budget and adds items) */
+  onAccept?: Record<string, OnAccept>;
 }
+export interface OnAccept { label: string; budget: number | null; budgetNote: string; purchases: Partial<Purchase>[] }
 
 export const blankDetails = (): EventDetails => ({ type: "Wedding", title: "", date: "", time: "", venue: "", address: "", guests: 0, coordinator: "", coordinatorContact: "", cover: "", welcome: "" });
 export const blankPlan = (): EventPlan => ({

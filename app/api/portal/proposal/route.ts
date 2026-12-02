@@ -6,6 +6,7 @@ import { getProposal, saveProposal } from "@/lib/proposals";
 import { isExpired, optionTotal } from "@/lib/proposal-def";
 import { ensureAgreement, syncAgreement } from "@/lib/agreements";
 import { notifyAdmin } from "@/lib/notify";
+import { applyAcceptedOption } from "@/lib/eventplans";
 
 // The client says yes to their proposal and picks an option. That option becomes their package and investment.
 export async function POST(req: Request) {
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   if (client.status === "draft" || client.status === "sent") client.status = "active";
   await saveClient(client);
   await syncAgreement(client);
+  await applyAcceptedOption(client.id, o.id);
   await ensureAgreement(client, `${client.name} accepted their proposal.`);
   await notifyAdmin(`${client.name} accepted the proposal`, [`${name}${p.acceptedTitle ? `, ${p.acceptedTitle}` : ""} accepted "${o.name}" for ${client.name}.`, `Total $${optionTotal(o).toLocaleString("en-US")}${o.retainer ? `, retainer $${o.retainer.toLocaleString("en-US")}` : ""}.`], `/admin/clients/${client.id}/proposal`);
   return json({ ok: true });

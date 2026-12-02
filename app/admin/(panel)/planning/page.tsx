@@ -8,10 +8,12 @@ import { nowET, longDate } from "@/lib/booking";
 import { money } from "@/lib/format";
 import NewEventClient from "@/components/admin/planning/NewEventClient";
 import "@/components/admin/planning/planning.css";
+import { seedLyndziNoah } from "@/lib/seed-lyndzi";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlanningHome() {
+  await seedLyndziNoah();
   const [clients, plans, proposals] = await Promise.all([listClients(), allEventPlans(), allProposals()]);
   const today = nowET().date;
   const rows = clients

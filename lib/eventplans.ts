@@ -121,3 +121,17 @@ export function cleanModules(raw: unknown): EventPlan["modules"] {
   return out;
 }
 export const knownVibe = (v: string) => VIBES.includes(v);
+
+/** When a client accepts a proposal option, apply what that option changes in their event suite (budget, extra items). Runs once. */
+export async function applyAcceptedOption(clientId: string, optionId: string) {
+  const p = await getEventPlan(clientId);
+  if (!p.enabled || !p.onAccept) return;
+  const chosen = p.onAccept[optionId];
+  if (chosen) {
+    if (chosen.budget !== null && chosen.budget >= 0) p.budget.amount = chosen.budget;
+    if (chosen.budgetNote) p.budget.note = chosen.budgetNote;
+    for (const row of chosen.purchases) upsertRow(p, "purchases", { ...row, id: undefined }, "us");
+  }
+  delete p.onAccept;
+  await saveEventPlan(clientId, p);
+}

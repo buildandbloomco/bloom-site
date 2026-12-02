@@ -363,6 +363,18 @@ function Overview({ p, send, folder, fromServices, open, booked }: { p: EventPla
         </section>
       </div>
 
+      {p.onAccept && Object.keys(p.onAccept).length > 0 && (
+        <section className="panel" style={{ borderTopColor: "var(--gold)" }}>
+          <h3>When they choose an option</h3>
+          {Object.values(p.onAccept).map((o) => (
+            <p key={o.label} className="small" style={{ margin: 0 }}>
+              <strong>If they choose {o.label}:</strong> {o.budget !== null ? `the budget becomes ${money(o.budget)}` : "the budget stays the same"}{o.purchases.length ? ` and ${o.purchases.length} more ${o.purchases.length === 1 ? "item is" : "items are"} added to their purchases (${o.purchases.map((x) => x.item).slice(0, 4).join(", ")}${o.purchases.length > 4 ? ", and more" : ""})` : ""}.
+            </p>
+          ))}
+          <p className="tiny muted" style={{ margin: 0 }}>This happens on its own the moment they accept, then this box goes away.</p>
+        </section>
+      )}
+
       <section className="panel">
         <h3>What their suite includes</h3>
         <p className="small muted" style={{ margin: 0 }}>Follows the services in their proposal. {booked ? "They have booked, so these are open to them now." : "Until they accept their proposal, only the Design Studio is open."} Change any part by hand here.</p>
