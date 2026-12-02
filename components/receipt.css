@@ -1,0 +1,41 @@
+/* A receipt: quiet stationery that prints cleanly on one page */
+.rc-page { background: #f6f1e9; min-height: 100vh; padding: 48px 16px 80px; }
+.rc-tools { width: min(760px, 100%); margin: 0 auto 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-family: var(--serif); }
+.rc-tools a { color: #5b4a40; font-size: 0.95rem; }
+.rc-btn { min-height: 42px; padding: 0 22px; border: 1px solid #241812; background: #241812; color: #faf6ef; font: 600 0.7rem var(--serif); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; }
+.rc { width: min(760px, 100%); margin: 0 auto; background: #fffdf9; border: 1px solid #e8dfd2; box-shadow: 0 30px 60px -36px rgba(36, 24, 18, 0.35); padding: clamp(28px, 6vw, 64px); color: #241812; font-family: var(--serif); position: relative; }
+.rc::before { content: ""; position: absolute; inset: 10px; border: 1px solid #efe4d1; pointer-events: none; }
+.rc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.rc-brand { display: flex; align-items: center; gap: 12px; }
+.rc-brand img { width: 40px; height: 44px; }
+.rc-brand span { font-size: 0.74rem; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 600; }
+.rc-title { text-align: right; }
+.rc-title h1 { font-family: var(--display); font-style: italic; font-weight: 400; font-size: clamp(2.4rem, 6vw, 3.4rem); line-height: 1; color: #241812; text-transform: none; letter-spacing: 0; margin: 0; }
+.rc-title .no { margin-top: 8px; font-size: 0.74rem; letter-spacing: 0.24em; text-transform: uppercase; color: #8a786c; }
+.rc-rule { height: 1px; background: #b08d48; width: 56px; margin: 34px 0; }
+.rc-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.rc-meta .k, .rc-lines .k { font-size: 0.66rem; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 600; color: #8a786c; margin-bottom: 6px; }
+.rc-meta .v { font-size: 1.08rem; line-height: 1.4; }
+@media (max-width: 600px) { .rc-meta { grid-template-columns: 1fr; } }
+.rc-amount { margin: 40px 0 34px; padding: 30px 0; border-top: 1px solid #e8dfd2; border-bottom: 1px solid #e8dfd2; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.rc-amount .what { font-size: 1.15rem; max-width: 420px; }
+.rc-amount .what span { display: block; color: #8a786c; font-size: 0.95rem; margin-top: 4px; }
+.rc-amount .big { font-family: var(--display); font-weight: 400; font-size: clamp(2.6rem, 7vw, 3.6rem); line-height: 1; }
+.rc-lines { margin: 0; padding: 0; list-style: none; }
+.rc-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #f0e8dc; font-size: 1.05rem; }
+.rc-lines li.total { border-bottom: 0; font-weight: 600; }
+.rc-paid { display: inline-block; margin-top: 30px; padding: 6px 14px; border: 1px solid #c9d4c3; background: #eef2ea; color: #3f5a3f; font-size: 0.66rem; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 600; }
+.rc-thanks { margin-top: 40px; font-family: var(--display); font-style: italic; font-size: 1.5rem; }
+.rc-foot { margin-top: 34px; padding-top: 20px; border-top: 1px solid #e8dfd2; font-size: 0.9rem; color: #5b4a40; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rc-list { width: min(760px, 100%); margin: 0 auto; background: #fffdf9; border: 1px solid #e8dfd2; padding: clamp(24px, 4vw, 44px); font-family: var(--serif); }
+.rc-list h1 { font-family: var(--display); font-style: italic; font-weight: 400; font-size: 2.4rem; text-transform: none; letter-spacing: 0; color: #241812; margin: 0 0 18px; }
+.rc-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid #efe6d9; color: #241812; text-decoration: none; }
+.rc-row:hover { background: #fbf6ec; }
+.rc-row .muted { color: #8a786c; font-size: 0.92rem; }
+@media print {
+  @page { margin: 14mm; }
+  .rc-page { background: #fff; padding: 0; min-height: 0; }
+  .rc-tools, .st-top, .topbar, .no-print { display: none !important; }
+  .rc { box-shadow: none; border: 0; width: 100%; padding: 0; }
+  .rc::before { display: none; }
+}

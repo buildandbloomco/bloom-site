@@ -187,6 +187,7 @@ export default function SuiteHome({ client, pub, settings, suite, proposal, agre
                   <li style={{ borderBottom: 0, alignItems: "baseline" }}><span className="k">Remaining</span><span className="big">{money(owe)}</span></li>
                 </ul>
                 <a className="st-btn gold" href="#pay" style={{ width: "100%", marginTop: 18 }}>{owe > 0 ? "Make a payment" : "Paid in full. Thank you"}</a>
+                {client.payments.length > 0 && <p style={{ marginTop: 16, textAlign: "center" }}><Link href={`${base}/receipts`} style={{ color: "#e3c98f" }}>Your receipts</Link></p>}
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { newId } from "@/lib/crypto";
 import { error, json, requireAdmin } from "@/lib/http";
 import { listNotices, saveNotices } from "@/lib/paynotices";
 import { ensureAgreement } from "@/lib/agreements";
+import { emailReceipt } from "@/lib/receipts";
 
 // Confirm that a reported Zelle payment arrived (it is then recorded as paid), or dismiss it
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -29,9 +30,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (got <= 0) return error("Enter the amount that arrived.");
     const addOn = got === n.amount ? n.addOnTotal : 0;
     const date = nowET().date;
-    if (got - addOn > 0) c.payments.push({ id: newId(), kind: "package", amount: Math.round((got - addOn) * 100) / 100, description: `${n.label} (Zelle from ${n.name})`, date, method: "Zelle", ...(n.event ? { event: n.event } : {}), ...(n.gift ? { gift: n.gift } : {}) });
+    const pkgId = newId();
+    if (!c.email && n.email) c.email = n.email;
+    if (got - addOn > 0) c.payments.push({ id: pkgId, kind: "package", amount: Math.round((got - addOn) * 100) / 100, description: `${n.label} (Zelle from ${n.name})`, date, method: "Zelle", ...(n.event ? { event: n.event } : {}), ...(n.gift ? { gift: n.gift } : {}) });
+    const addId = newId();
     if (addOn > 0) {
-      c.payments.push({ id: newId(), kind: "addon", amount: addOn, description: `Add-ons (Zelle from ${n.name})`, date, method: "Zelle" });
+      c.payments.push({ id: addId, kind: "addon", amount: addOn, description: `Add-ons (Zelle from ${n.name})`, date, method: "Zelle" });
       c.requests.push({ id: newId(), addOnIds: n.addOnIds, note: `Paid $${addOn.toFixed(2)} for these add-ons by Zelle.`, date: new Date().toISOString(), status: "new" });
     }
     const becameActive = c.status === "draft" || c.status === "sent";
@@ -46,6 +50,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     await saveClient(c);
     if (becameActive) await ensureAgreement(c, `${c.name} made their first payment.`);
     n.status = "confirmed"; n.amount = got;
+    await saveNotices(id, list);
+    const receiptId = got - addOn > 0 ? pkgId : addId;
+    const sent = b.receipt === false ? false : await emailReceipt(c, receiptId, n.email);
+    return json({ ok: true, receipt: sent });
   } else return error("Bad request.");
   await saveNotices(id, list);
   return json({ ok: true });

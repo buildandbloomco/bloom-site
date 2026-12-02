@@ -464,6 +464,7 @@ export default async function Portal({
                   <a className="btn btn-gold btn-block" href="#pay" style={{ marginTop: 18 }}>
                     {owe > 0 ? "Pay your part" : "Paid in full. Thank you!"}
                   </a>
+                  {client.payments.length > 0 && <p className="small" style={{ marginTop: 12, textAlign: "center" }}><a href={`/p/${slug}/receipts`} style={{ color: "var(--gold)" }}>Your receipts</a></p>}
                 </div>
               </div>
             </div>

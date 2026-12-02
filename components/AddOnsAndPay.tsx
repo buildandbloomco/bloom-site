@@ -73,7 +73,7 @@ export default function AddOnsAndPay(props: {
     if (charge.error) return setErr(charge.error);
     setBusy(true);
     if (method === "zelle") {
-      const z = await fetch("/api/portal/zelle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ option, customAmount: Number(custom), addOnIds: selected, name, note: zNote }) });
+      const z = await fetch("/api/portal/zelle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ option, customAmount: Number(custom), addOnIds: selected, name, email, note: zNote }) });
       const zd = await z.json().catch(() => ({}));
       setBusy(false);
       if (!z.ok) return setErr(zd.error || "Something went wrong. Please try again.");

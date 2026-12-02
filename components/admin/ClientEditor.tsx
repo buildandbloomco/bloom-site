@@ -45,7 +45,7 @@ export default function ClientEditor({
   const [customCode, setCustomCode] = useState("");
   const [codeMsg, setCodeMsg] = useState("");
   const [origin, setOrigin] = useState("");
-  const [pay, setPay] = useState({ amount: "", description: "", method: "Invoice", kind: "package", date: new Date().toISOString().slice(0, 10) });
+  const [pay, setPay] = useState({ amount: "", description: "", method: "Invoice", kind: "package", date: new Date().toISOString().slice(0, 10), receipt: true });
 
   useEffect(() => setOrigin(window.location.origin), []);
   useEffect(() => {
@@ -145,6 +145,7 @@ Reach out with any questions. So glad to build with you.`;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return alert(data.error || "Could not add payment.");
     setC((prev) => ({ ...prev, payments: data.payments }));
+    if ((pay as { receipt?: boolean }).receipt !== false) alert(data.receipt ? "Payment added. Their receipt was emailed." : "Payment added. No receipt was emailed (email sending is not set up, or they have no email on file). They can still open it from their portal.");
     setPay((p) => ({ ...p, amount: "", description: "" }));
   }
 
@@ -438,7 +439,10 @@ Reach out with any questions. So glad to build with you.`;
                   <li key={p.id} style={{ flexDirection: "column", gap: 2 }}>
                     <div className="row between"><strong>{money(p.amount)}</strong><span className="muted">{shortDate(p.date)}</span></div>
                     <span className="muted">{p.description} · {p.method}{p.kind === "addon" ? " · add-on" : ""}</span>
-                    <button type="button" className="linkbtn danger tiny" style={{ alignSelf: "flex-start" }} onClick={() => removePayment(p.id)}>Remove</button>
+                    <span className="row" style={{ gap: 12 }}>
+                      <a className="tiny" href={`/api/admin/clients/${c.id}/preview?to=/p/${c.slug}/receipts/${p.id}`} target="_blank" rel="noreferrer">Receipt &#8599;</a>
+                      <button type="button" className="linkbtn danger tiny" onClick={() => removePayment(p.id)}>Remove</button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -458,6 +462,7 @@ Reach out with any questions. So glad to build with you.`;
                   <option value="package">Counts toward package balance</option>
                   <option value="addon">Add-on (extra)</option>
                 </select>
+                <label className="row small" style={{ gap: 8, fontWeight: 400 }}><input type="checkbox" style={{ width: "auto" }} checked={(pay as { receipt?: boolean }).receipt !== false} onChange={(e) => setPay({ ...pay, receipt: e.target.checked } as typeof pay)} /> Email them a receipt</label>
                 <button className="btn btn-sm btn-dark">Add payment</button>
               </form>
             </details>

@@ -13,6 +13,8 @@ export interface PayNotice {
   addOnIds: string[];
   label: string;
   name: string;
+  /** Where to send their receipt */
+  email?: string;
   note: string;
   status: "pending" | "confirmed" | "dismissed";
   /** Set when the notice came from an event offer page */
