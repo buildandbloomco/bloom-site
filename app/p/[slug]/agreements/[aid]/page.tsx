@@ -5,6 +5,9 @@ import { currentClient, isAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { fingerprint, listAgreements } from "@/lib/agreements";
 import PortalTop from "@/components/portal/PortalTop";
+import SuiteTop from "@/components/suite/SuiteTop";
+import { getSuite } from "@/lib/suite";
+import "@/components/suite/suite.css";
 import SignAgreement from "@/components/portal/SignAgreement";
 import PrintButton from "@/components/course/PrintButton";
 
@@ -18,11 +21,12 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
   const a = (await listAgreements(client.id)).find((x) => x.id === aid && x.status !== "draft");
   if (!a) notFound();
   const settings = await getSettings();
+  const suite = await getSuite(client);
   const signed = a.status === "signed";
   const at = a.signedAt ? new Date(a.signedAt).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short", timeZone: "America/New_York" }) + " Eastern" : "";
   return (
-    <>
-      <PortalTop slug={slug} brand={settings.brandName} title="agreement" />
+    <div className={suite ? "st" : undefined}>
+      {suite ? <SuiteTop nav={suite.nav} current={`/p/${slug}/suite/files`} title={suite.title} brand={settings.brandName} /> : <PortalTop slug={slug} brand={settings.brandName} title="agreement" />}
       <main className="section" style={{ paddingTop: 48 }}>
         <div className="wrap narrow stack" style={{ gap: 24 }}>
           <div className="row between" style={{ gap: 12, flexWrap: "wrap" }}>
@@ -48,6 +52,6 @@ export default async function AgreementPage({ params }: { params: Promise<{ slug
           )}
         </div>
       </main>
-    </>
+    </div>
   );
 }

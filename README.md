@@ -5,7 +5,7 @@
 - `/courses`: your published courses, each with its own enrollment page
 - `/portal`: where clients and learners enter their access code
 - `/learn/...`: a learner's course (lessons, online workbook, sessions, payments)
-- `/admin`: your dashboard. The sidebar is grouped: **People** (Clients, Leads, Calendar), **Money & events** (Payments, Events), **What you offer** (Services & add-ons, Courses, Shop & books, Wellness Library), and **Marketing** (Content)
+- `/admin`: your dashboard. The sidebar is grouped: **People** (Clients, Leads, Calendar), **Money & events** (Payments, Events), **What you offer** (Event planning, Services & add-ons, Courses, Shop & books, Wellness Library), and **Marketing** (Content)
 
 **Connected to admin:**
 - Contact page inquiries show up in **Admin > Leads**. Click **Create client portal** on a lead to make their portal and a consultation sheet already filled in with their answers.
@@ -393,6 +393,29 @@ Every email the site sends, including your alerts, shop downloads, and session i
 ## Payments
 
 Admin, then **Payments**. Every payment on the site in one list: event seats, client package and add-on payments, course payments, shop orders, and paid guidebooks. Filter by time frame and type, and download a spreadsheet. Zelle payments people told you about but you have not confirmed yet are listed at the top, and the number shows next to **Payments** in the sidebar.
+
+## Event planning (the event suite)
+
+**Admin > What you offer > Event planning.** Each event client gets a private, luxury event suite instead of the business portal.
+
+1. **Start one.** Click "New event client", add their names, date, venue, and guest count. Their portal and access code are made for you. Use "Copy invite message" on their page to send them the code. You can also turn on the event suite for any existing client from their Meeting view ("Event suite").
+2. **Before they book.** Their suite opens with their proposal and the Design Studio, so they can share their colors, inspiration, and must-haves right away. The parts their proposal includes show as "Opens when you book."
+3. **Proposal.** Build it like any proposal with the event services in Services & add-ons: Event Decor & Design, Partial Event Planning, Event Planning & Experiential Design (full planning), Event Day-of Coordination, and the event add-ons (Additional Design Round, Signage & Stationery Design, Rental Sourcing, Extra Crew, Rehearsal Coordination, Favor Assembly). The prices that come with them are suggestions; change them under Services. Mix services in any option, and add new ones any time.
+4. **When they accept,** the parts of the suite that match what they booked open:
+   - Event Decor & Design: Design Studio, Mockups, Budget & Purchases, Table Design, Timeline
+   - Partial Event Planning: Design Studio, Budget, Timeline, Vendors, Checklist
+   - Event Planning & Experiential Design: everything
+   - Day-of Coordination: Timeline and Vendors
+   On their page under Overview, "What their suite includes" lets you turn any part on or off by hand. Which service opens which part lives in `SERVICE_MODULES` in `lib/eventplan-def.ts`; a new service whose id starts with `evt-` counts as an event service.
+5. **Working in it.**
+   - **Mockups:** upload pictures for each space, keep them as drafts while you work, then set "shared" so they can approve or request changes. Use Version for options like Core and Enhanced. You both can comment. Drafts are never sent to their browser.
+   - **Budget:** set the budget amount (what you can spend on goods, not your fee). Log each item as planned, then click "Bought" or edit it with what you actually paid and the receipt. They see every line, what is spent, what is planned, and what remains. "Paste from your budget spreadsheet" adds rows copied from a Google Sheet (Space, Item, Where to buy, Qty, Unit cost, Total).
+   - **Tables:** each table's linen, accent, and centerpiece, shown to them as color cards. "Paste your table color plan" adds rows (Table, Shape, Linen color, Napkin color, Notes) and fills in swatches from their palette names.
+   - **Timeline, Vendors, Checklist, Updates:** they can add vendors they booked and check off their own tasks.
+   - **Requests:** they can ask to add a service from their suite. Asking never charges them. Reply on the Updates & requests tab, then add what you agree to their proposal.
+6. **Their investment and payments** show at the bottom of their suite with the usual card and Zelle options.
+
+Pictures you upload (mockups, receipts, cover photo) and their inspiration uploads use the Blob store, the same as shared files. The agreement for event clients adds an "Event decor and budget" section (in `lib/contract-def.ts`). Review it once before you rely on it.
 
 ## Event offers (private pages for events)
 

@@ -16,6 +16,7 @@ const GROUPS: [string, Item[]][] = [
     ["/admin/events", "Events"],
   ]],
   ["What you offer", [
+    ["/admin/planning", "Event planning"],
     ["/admin/services", "Services & add-ons"],
     ["/admin/courses", "Courses"],
     ["/admin/shop", "Shop & books", ["/admin/library"]],

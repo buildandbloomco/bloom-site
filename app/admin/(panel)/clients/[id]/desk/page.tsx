@@ -21,6 +21,7 @@ import { scorecardHistory } from "@/lib/room";
 import { getFin } from "@/lib/finance";
 import { getBuild } from "@/lib/builds";
 import { STAGES } from "@/lib/build-def";
+import { getEventPlan } from "@/lib/eventplans";
 import { getProposal } from "@/lib/proposals";
 import { proposalState } from "@/lib/proposal-def";
 import GuideAssign from "@/components/admin/GuideAssign";
@@ -46,6 +47,7 @@ export default async function ClientDesk({ params }: { params: Promise<{ id: str
   const agreementStale = await signedIsStale(client, agreements);
   const propState = proposalState(await getProposal(id), today);
   const build = await getBuild(id);
+  const eventPlan = await getEventPlan(id);
   const fin = await getFin(id);
   const zelle = (await listNotices(id)).filter((n) => n.status === "pending");
   const courses = (await Promise.all(enrollments.map(async (e) => ({ e, c: await getCourse(e.courseId) })))).filter((x) => x.c);
@@ -120,6 +122,7 @@ export default async function ClientDesk({ params }: { params: Promise<{ id: str
             <h3>Proposal and agreements</h3>
             <Row k="Money" v={<Link href={`/admin/clients/${id}/money`}>{fin.enabled ? "On in their portal" : "Set up"}</Link>} />
             <Row k="Books & Tools" v={<Link href={`/admin/clients/${id}/tools`}>See what they&rsquo;ve shared</Link>} />
+            <Row k="Event suite" v={<Link href={`/admin/planning/${id}`}>{eventPlan.enabled ? `On${eventPlan.details.date ? ` · ${shortDate(eventPlan.details.date)}` : ""}${eventPlan.requests.some((r) => r.status === "new") || eventPlan.mockups.some((m) => m.status === "changes") ? " · needs you" : ""}` : "Set up"}</Link>} />
             <Row k="Systems build" v={<Link href={`/admin/clients/${id}/build`}>{build.enabled ? `${STAGES.find((s) => s.id === build.stage)?.label}${build.requests.some((r) => r.status === "new") ? " · new add-on request" : ""}` : "Set up"}</Link>} />
             <Row k="Proposal" v={<Link href={`/admin/clients/${id}/proposal`}>{propState ? propState.label.replace("Proposal ", "").replace(/^./, (m) => m.toUpperCase()) : "Create one"}</Link>} />
             {agreements.length === 0 && <p className="small muted" style={{ margin: 0 }}>None yet.</p>}

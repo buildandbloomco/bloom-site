@@ -149,6 +149,7 @@ export async function getCatalog(): Promise<Catalog> {
   await migrateSystems();
   await migrateSystemAddOns();
   await migrateMoneyAddOns();
+  await migrateEventServices();
   const cat = (await kv().get<Catalog>(K.catalog)) ?? DEFAULT_CATALOG;
   // The shop and events now live on this site, not Wix
   for (const l of cat.library) {
@@ -312,6 +313,38 @@ function migrateMoneyAddOns() {
     });
   }
   return moneyAdd;
+}
+/** One-time: event planning services and add-ons for the event suite. Prices are suggestions you can change under Services. */
+const evt = (id: string, name: string, kind: Service["kind"], description: string, price: number | null, unit: string): Service => ({ id, name, kind, description, price, priceOrg: null, unit, lane: "both", active: true, showOnSite: false, showPrice: kind === "addon" });
+export const EVENT_SERVICES: Service[] = [
+  evt("evt-decor", "Event Decor & Design", "core", "A design concept for each space, mockups to approve, sourcing and purchasing within your decor budget, and full setup and breakdown on the day. Your portal shows every mockup, purchase, and dollar spent.", 1000, "per event, starting"),
+  evt("evt-partial", "Partial Event Planning", "core", "We step in where you need us: design direction, budget tracking, vendor coordination, and a timeline for the day, with a shared checklist so nothing is missed.", 2500, "per event, starting"),
+  evt("evt-add-mockups", "Additional Design Round", "addon", "Another round of mockups for a space, after the included revisions.", 150, "per round"),
+  evt("evt-add-signage", "Signage & Stationery Design", "addon", "Welcome sign, seating chart, table numbers, menus, and bar signs designed to match your palette.", 350, "one time"),
+  evt("evt-add-rentals", "Rental Sourcing & Coordination", "addon", "We source and book rentals such as furniture, linens, and lighting, and manage delivery and returns.", 300, "one time"),
+  evt("evt-add-crew", "Extra Setup & Breakdown Crew", "addon", "An additional crew member for setup, moving decor between spaces, and breakdown.", 200, "per person"),
+  evt("evt-add-rehearsal", "Rehearsal Coordination", "addon", "We run your rehearsal so everyone knows their places and cues.", 300, "one time"),
+  evt("evt-add-favors", "Favor & Welcome Bag Assembly", "addon", "We source, assemble, and place favors or welcome bags.", 175, "one time"),
+];
+let eventSvcs: Promise<void> | null = null;
+function migrateEventServices() {
+  if (!eventSvcs) {
+    eventSvcs = (async () => {
+      if (await kv().get("bb:mig:events1")) return;
+      const cat = (await kv().get<Catalog>(K.catalog)) ?? DEFAULT_CATALOG;
+      const add = EVENT_SERVICES.filter((n) => !cat.services.some((s) => s.id === n.id));
+      const core = add.filter((s) => s.kind === "core"), extra = add.filter((s) => s.kind !== "core");
+      const after = cat.services.findIndex((s) => s.id === "events");
+      const lastCore = after >= 0 ? after : cat.services.map((s) => s.kind).lastIndexOf("core");
+      cat.services = [...cat.services.slice(0, lastCore + 1), ...core, ...cat.services.slice(lastCore + 1), ...extra];
+      await kv().set(K.catalog, cat);
+      await kv().set("bb:mig:events1", true);
+    })().catch((e) => {
+      eventSvcs = null;
+      throw e;
+    });
+  }
+  return eventSvcs;
 }
 export async function saveCatalog(c: Catalog) {
   await kv().set(K.catalog, c);

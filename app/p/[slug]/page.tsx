@@ -37,6 +37,9 @@ import { getCourse, listAppointments, listEnrollments } from "@/lib/courses";
 import GuestPass from "@/components/portal/GuestPass";
 import { ticketsFor } from "@/lib/ledger";
 import { migrateGuestPasses } from "@/lib/guest-migrate";
+import { getSuite } from "@/lib/suite";
+import { isEventService } from "@/lib/eventplan-def";
+import SuiteHome from "@/components/suite/SuiteHome";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your Portal", robots: { index: false, follow: false } };
@@ -82,6 +85,16 @@ export default async function Portal({
     const products = (await listProducts()).filter((p) => owned.includes(p.id) && p.file && !guides.some((g) => g.href === p.file)).map((p) => ({ title: p.title, href: p.file, note: p.subtitle }));
     const lib = await getAccess(client.id);
     return <GuestPass client={client} settings={settings} tickets={await ticketsFor(client)} appts={myAppts} books={[...guides, ...products]} paidBanner={paidBanner} library={accessOpen(lib) ? { until: lib?.until || "" } : null} />;
+  }
+
+  // Event clients get their event suite instead of the business portal
+  const suite = await getSuite(client);
+  if (suite) {
+    const [proposalE, agreementsE, notices] = await Promise.all([getProposal(client.id), listAgreements(client.id), listNotices(client.id)]);
+    const paidE = amountPaid(client);
+    const offers = catalog.services.filter((s) => s.active && s.kind === "addon" && isEventService(s.id) && !client!.package.serviceIds.includes(s.id));
+    return <SuiteHome client={client} pub={toPublic(client)} settings={settings} suite={suite} proposal={proposalE} agreements={agreementsE.filter((a) => a.status !== "draft")} today={today}
+      paid={paidE} owe={outstanding(client.investment, paidE)} paidBanner={paidBanner} canceled={!!sp.canceled} pendingZelle={notices.filter((n) => n.status === "pending").map((n) => ({ amount: n.amount, at: n.at }))} offers={pricedFor(offers, client.tier)} />;
   }
 
   const pub = toPublic(client);

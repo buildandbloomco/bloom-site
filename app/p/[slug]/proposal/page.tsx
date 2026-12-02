@@ -9,6 +9,9 @@ import { getProposal, saveProposal } from "@/lib/proposals";
 import { isExpired, optionTotal } from "@/lib/proposal-def";
 import { listAgreements } from "@/lib/agreements";
 import PortalTop from "@/components/portal/PortalTop";
+import SuiteTop from "@/components/suite/SuiteTop";
+import { getSuite } from "@/lib/suite";
+import "@/components/suite/suite.css";
 import AcceptProposal from "@/components/portal/AcceptProposal";
 import PrintButton from "@/components/course/PrintButton";
 
@@ -24,6 +27,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
   const admin = await isAdmin();
   if (p.status === "sent" && !p.viewedAt && !admin) { p.viewedAt = new Date().toISOString(); await saveProposal(client.id, p); }
   const [settings, catalog, agreements] = await Promise.all([getSettings(), getCatalog(), listAgreements(client.id)]);
+  const suite = await getSuite(client);
   const today = nowET().date;
   const expired = isExpired(p, today);
   const accepted = p.status === "accepted";
@@ -38,8 +42,8 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
   const first = client.contactName || client.name;
 
   return (
-    <>
-      <PortalTop slug={slug} brand={settings.brandName} title="proposal" />
+    <div className={suite ? "st" : undefined}>
+      {suite ? <SuiteTop nav={suite.nav} current={`/p/${slug}/proposal`} title={suite.title} brand={settings.brandName} /> : <PortalTop slug={slug} brand={settings.brandName} title="proposal" />}
       <main className="section" style={{ paddingTop: 48 }}>
         <div className={`wrap stack ${many ? "" : "narrow"}`} style={{ gap: 24 }}>
           <div className="row between" style={{ gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -107,6 +111,6 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
             : <AcceptProposal options={p.options.map((o) => ({ id: o.id, name: o.name, total: optionTotal(o) }))} preselect={p.options.length === 1 ? p.options[0].id : p.options.find((o) => o.recommended)?.id ?? ""} />)}
         </div>
       </main>
-    </>
+    </div>
   );
 }
