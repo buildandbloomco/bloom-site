@@ -17,6 +17,8 @@ export default function AddOnsAndPay(props: {
   zelle?: string;
   zelleName?: string;
   pendingZelle?: { amount: number; at: string }[];
+  /** Only offer Zelle (no card checkout), e.g. for event clients so card fees never come out of their budget */
+  zelleOnly?: boolean;
 }) {
   const { client, addOns, paid } = props;
   const choices = useMemo(() => payChoices(client.investment, paid), [client.investment, paid]);
@@ -30,7 +32,8 @@ export default function AddOnsAndPay(props: {
   const [err, setErr] = useState("");
   const [reqMsg, setReqMsg] = useState("");
   const canZelle = !!props.zelle;
-  const [method, setMethod] = useState<"card" | "zelle">(props.paymentsOn || !canZelle ? "card" : "zelle");
+  const zelleOnly = !!props.zelleOnly && canZelle;
+  const [method, setMethod] = useState<"card" | "zelle">(zelleOnly ? "zelle" : props.paymentsOn || !canZelle ? "card" : "zelle");
   const [zNote, setZNote] = useState("");
   const [sent, setSent] = useState<number | null>(null);
 
@@ -189,7 +192,7 @@ export default function AddOnsAndPay(props: {
                   <input type="number" min={1} step="0.01" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="500" />
                 </label>
               )}
-              {canZelle && (
+              {canZelle && !zelleOnly && (
                 <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
                   <legend style={{ fontWeight: 500, fontSize: "0.92rem", marginBottom: 8 }}>How would you like to pay?</legend>
                   <div className="radio-row">
@@ -223,7 +226,7 @@ export default function AddOnsAndPay(props: {
               </button>
               )}
               <p className="tiny muted">
-                {method === "zelle" ? "Zelle goes straight from your bank to ours, with no card fees. Your balance updates after we confirm it arrived." : props.paymentsOn
+                {method === "zelle" ? (zelleOnly ? "We take payment by Zelle so every dollar goes to your event, with no card fees. " : "Zelle goes straight from your bank to ours, with no card fees. ") + "Your balance updates after we confirm it arrived." : props.paymentsOn
                   ? "You will finish on Stripe's secure checkout. Pay by card or Apple Pay, or choose Klarna, Afterpay, or Affirm to split your payment where eligible."
                   : `Online payments are coming soon. Email ${props.email} and we will send an invoice.`}
               </p>

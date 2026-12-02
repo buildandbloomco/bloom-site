@@ -6,6 +6,7 @@ import { stripe } from "@/lib/stripe";
 import { pricedFor } from "@/lib/tier";
 import { getProposal } from "@/lib/proposals";
 import { blocksPayment, listAgreements } from "@/lib/agreements";
+import { getEventPlan } from "@/lib/eventplans";
 
 export async function POST(req: Request) {
   const client = await currentClient();
@@ -13,6 +14,8 @@ export async function POST(req: Request) {
   if (client.billing === "none") return error("There is nothing to pay on this account.");
   if ((await getProposal(client.id))?.status === "sent") return error("Please accept your proposal first. You will find it at the top of your portal.");
   if (blocksPayment(await listAgreements(client.id))) return error("Please sign your agreement first. You will find it at the top of your portal.");
+  // Event clients pay by Zelle only, so card fees never come out of their event budget
+  if ((await getEventPlan(client.id)).enabled) return error("Please pay by Zelle. You will find the details in the payment section of your portal.");
   const s = stripe();
   if (!s) return error("Online payments are not turned on yet. Please reach out and we will send an invoice.", 503);
   if (!(await rateLimit(`pay:${client.id}`, 30, 60 * 60))) return error("Too many tries. Try again later.", 429);

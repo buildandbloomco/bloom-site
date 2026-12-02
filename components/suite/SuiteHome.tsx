@@ -191,7 +191,7 @@ export default function SuiteHome({ client, pub, settings, suite, proposal, agre
             </div>
           </div>
           <div className="st-pay">
-            <AddOnsAndPay client={pub} addOns={[]} paid={paid} paidBanner={paidBanner} canceled={canceled} paymentsOn={!!process.env.STRIPE_SECRET_KEY} beforeYouBook={settings.beforeYouBook} email={settings.email} zelle={settings.zelle} zelleName={settings.zelleName} pendingZelle={pendingZelle} />
+            <AddOnsAndPay client={pub} addOns={[]} paid={paid} paidBanner={paidBanner} canceled={canceled} paymentsOn={!!process.env.STRIPE_SECRET_KEY} beforeYouBook={settings.beforeYouBook} email={settings.email} zelle={settings.zelle} zelleName={settings.zelleName} pendingZelle={pendingZelle} zelleOnly />
           </div>
         </section>
       )}
