@@ -28,6 +28,7 @@ export default function ClientEditor({
   initialCode,
   workspace,
   guestInvite,
+  consults,
 }: {
   initial: Client;
   catalog: Catalog;
@@ -35,6 +36,8 @@ export default function ClientEditor({
   workspace?: WorkspaceSummary;
   /** Event guests get an invite about their ticket instead of a proposal */
   guestInvite?: { events: { name: string; details: string; gift: string }[]; books: string[]; library?: string } | null;
+  /** Consult scheduling card, shown under the name */
+  consults?: React.ReactNode;
 }) {
   const router = useRouter();
   const [c, setC] = useState<Client>(initial);
@@ -184,6 +187,7 @@ Reach out with any questions. So glad to build with you.`;
         </div>
         <a className="btn btn-dark" href={`/admin/clients/${c.id}/desk`}>Open meeting view</a>
       </div>
+      {consults}
 
       <div className="editor-grid">
         <div className="stack" style={{ gap: 20 }}>

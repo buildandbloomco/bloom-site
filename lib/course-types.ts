@@ -198,4 +198,8 @@ export interface Appointment {
   token?: string;
   /** Blocks booking even without a time (use for time off) */
   blocksDay?: boolean;
+  /** Set when a calendar invite was emailed from the client page */
+  invitedAt?: string;
+  invitedTo?: string;
+  inviteSeq?: number;
 }

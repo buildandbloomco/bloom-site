@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getCatalog, getClient } from "@/lib/data";
+import { getCatalog, getClient, getSettings } from "@/lib/data";
+import { listAppointments } from "@/lib/courses";
+import ClientConsults from "@/components/admin/ClientConsults";
+import { emailReady } from "@/lib/invite";
+import { nowET } from "@/lib/booking";
 import { decryptCode } from "@/lib/crypto";
 import ClientEditor, { type WorkspaceSummary } from "@/components/admin/ClientEditor";
 import PortalKind from "@/components/admin/PortalKind";
@@ -16,7 +20,8 @@ export default async function EditClient({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const [client, catalog] = await Promise.all([getClient(id), getCatalog()]);
   if (!client) notFound();
-  const [plan, a, responses] = await Promise.all([getPlan(id), getAssessment(id), listResponses(id)]);
+  const [plan, a, responses, appts, settings] = await Promise.all([getPlan(id), getAssessment(id), listResponses(id), listAppointments(), getSettings()]);
+  const consults = appts.filter((x) => x.clientId === id && !x.enrollmentId);
   const next = plan.sessions.filter((s) => s.status !== "done" && s.date).sort((x, y) => x.date.localeCompare(y.date))[0];
   const workspace: WorkspaceSummary = {
     plan: {
@@ -38,7 +43,7 @@ export default async function EditClient({ params }: { params: Promise<{ id: str
     <div className="stack" style={{ gap: 24 }}>
       <Link href="/admin" className="small">← All clients</Link>
       <PortalKind clientId={client.id} guest={client.kind === "guest"} />
-      <ClientEditor guestInvite={guestInvite} initial={client} catalog={catalog} initialCode={code} workspace={workspace} />
+      <ClientEditor consults={client.kind !== "guest" ? <ClientConsults clientId={client.id} clientEmail={client.email} initial={consults} defaultLink={settings.booking.meetingLink} emailOn={emailReady()} today={nowET().date} /> : null} guestInvite={guestInvite} initial={client} catalog={catalog} initialCode={code} workspace={workspace} />
     </div>
   );
 }
