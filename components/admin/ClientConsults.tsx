@@ -20,24 +20,24 @@ const t12 = (t: string) => { if (!t) return ""; const [h, m] = t.split(":").map(
 const dayText = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 const sortKey = (a: Appointment) => a.date + (a.start || "00:00");
 
-interface Form { id: string; title: string; date: string; start: string; minutes: number; link: string; notes: string }
+interface Form { id: string; title: string; date: string; start: string; minutes: number; link: string; notes: string; dayBefore: boolean; morningOf: boolean }
 
 export default function ClientConsults({ clientId, clientEmail, initial, defaultLink, emailOn, today }: Props) {
   const [items, setItems] = useState(initial);
-  const blank = (): Form => ({ id: "", title: items.length ? "Discovery call" : "Free consult", date: "", start: "10:00", minutes: 30, link: defaultLink, notes: "" });
+  const blank = (): Form => ({ id: "", title: items.length ? "Discovery call" : "Free consult", date: "", start: "10:00", minutes: 30, link: defaultLink, notes: "", dayBefore: true, morningOf: true });
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ id: string; text: string; bad?: boolean } | null>(null);
   const [extra, setExtra] = useState("");
   const [showPast, setShowPast] = useState(false);
-  const [pv, setPv] = useState<{ a: Appointment; subject: string; to: string[]; html: string; from: string; note: string; err: string } | null>(null);
+  const [pv, setPv] = useState<{ a: Appointment; subject: string; to: string[]; html: string; from: string; note: string; err: string; mode: "invite" | "tomorrow" | "today" } | null>(null);
 
   const upcoming = items.filter((a) => a.date >= today).sort((x, y) => sortKey(x).localeCompare(sortKey(y)));
   const past = items.filter((a) => a.date < today).sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
 
   function edit(a: Appointment) {
     const minutes = a.start && a.end && toMin(a.end) > toMin(a.start) ? toMin(a.end) - toMin(a.start) : 30;
-    setForm({ id: a.id, title: a.title, date: a.date, start: a.start || "10:00", minutes, link: a.link, notes: a.notes });
+    setForm({ id: a.id, title: a.title, date: a.date, start: a.start || "10:00", minutes, link: a.link, notes: a.notes, dayBefore: !!a.remind?.dayBefore, morningOf: !!a.remind?.morningOf });
     setMsg(null);
   }
 
@@ -46,7 +46,7 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
     if (!form) return;
     if (!form.date) return setMsg({ id: "form", text: "Pick a date.", bad: true });
     setBusy("save");
-    const body = { title: form.title, date: form.date, start: form.start, end: form.start ? addMin(form.start, form.minutes) : "", kind: "consult", clientId, link: form.link.trim(), notes: form.notes };
+    const body = { title: form.title, date: form.date, start: form.start, end: form.start ? addMin(form.start, form.minutes) : "", kind: "consult", clientId, link: form.link.trim(), notes: form.notes, remind: { dayBefore: form.dayBefore, morningOf: form.morningOf } };
     const res = await fetch(form.id ? `/api/admin/appointments/${form.id}` : "/api/admin/appointments", { method: form.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     setBusy("");
@@ -61,13 +61,13 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
   }
 
   // Open the email exactly as the client will get it; nothing sends until you press Send
-  async function preview(a: Appointment, note = pv?.note ?? "") {
+  async function preview(a: Appointment, note = pv?.note ?? "", mode: "invite" | "tomorrow" | "today" = "invite") {
     setBusy(`pv-${a.id}`);
-    const res = await fetch(`/api/admin/appointments/${a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note, preview: true }) });
+    const res = await fetch(`/api/admin/appointments/${a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note, preview: true, ...(mode !== "invite" ? { reminder: mode } : {}) }) });
     const data = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setMsg({ id: a.id, text: data.error || "Could not load the preview.", bad: true });
-    setPv({ a, subject: data.subject, to: data.to, html: data.html, from: data.from, note, err: "" });
+    setPv({ a, subject: data.subject, to: data.to, html: data.html, from: data.from, note, err: "", mode });
   }
 
   async function send() {
@@ -102,6 +102,10 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
           <strong>{a.title}</strong>
           <span className="small">{dayText(a.date)}{a.start ? ` · ${t12(a.start)}${a.end ? ` to ${t12(a.end)}` : ""} ET` : ""}</span>
           {a.link ? <a className="small" href={a.link} target="_blank" rel="noopener noreferrer" style={{ wordBreak: "break-all" }}>{a.link}</a> : <span className="small muted">No meeting link yet</span>}
+          {!isPast && <span className="small muted">Reminders: {a.remind?.dayBefore || a.remind?.morningOf ? [a.remind.dayBefore && "day before", a.remind.morningOf && "morning of"].filter(Boolean).join(" and ") : "off"}
+            {emailOn && a.remind?.dayBefore && <> · <button type="button" className="linkbtn small" onClick={() => preview(a, "", "tomorrow")}>preview day-before</button></>}
+            {emailOn && a.remind?.morningOf && <> · <button type="button" className="linkbtn small" onClick={() => preview(a, "", "today")}>preview morning-of</button></>}
+          </span>}
           {a.invitedAt && <span className="small muted">Invite sent {new Date(a.invitedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })} to {a.invitedTo}</span>}
         </div>
         {!isPast && (
@@ -147,6 +151,15 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
           <label>Zoom link <span className="hint">{defaultLink ? "Your usual room is filled in. Paste a different one for this call if needed." : "Paste the Zoom link for this call. Tip: save your usual room under Settings, Booking, and it fills in here."}</span>
             <input type="url" placeholder="https://zoom.us/j/..." value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} />
           </label>
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="small" style={{ fontWeight: 600 }}>Reminder emails {!emailOn && <span className="hint">(turn on once email is set up in Vercel)</span>}</span>
+            <label style={{ flexDirection: "row", alignItems: "center", gap: 8, fontWeight: 400 }} className="small">
+              <input type="checkbox" style={{ width: "auto" }} checked={form.dayBefore} onChange={(e) => setForm({ ...form, dayBefore: e.target.checked })} /> The day before, around 8 AM ET
+            </label>
+            <label style={{ flexDirection: "row", alignItems: "center", gap: 8, fontWeight: 400 }} className="small">
+              <input type="checkbox" style={{ width: "auto" }} checked={form.morningOf} onChange={(e) => setForm({ ...form, morningOf: e.target.checked })} /> The morning of, around 8 AM ET (skipped for calls at 8 or earlier)
+            </label>
+          </div>
           <label>Notes <span className="hint">Just for you; not shown to the client</span><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           {emailOn && (
             <label>Also send the invite to <span className="hint">{clientEmail ? `Goes to ${clientEmail}. Add anyone else, separated by commas.` : "No email on this client yet. Add one in their details below, or type it here."}</span>
@@ -175,28 +188,31 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
           style={{ position: "fixed", inset: 0, background: "rgba(20,24,20,.55)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div className="card stack" style={{ gap: 12, width: "min(760px, 100%)", maxHeight: "94vh", overflow: "auto", background: "var(--paper, #fffdf8)" }}>
             <div className="row between" style={{ gap: 8 }}>
-              <h3 style={{ margin: 0 }}>Preview invite</h3>
+              <h3 style={{ margin: 0 }}>{pv.mode === "invite" ? "Preview invite" : pv.mode === "tomorrow" ? "Day-before reminder" : "Morning-of reminder"}</h3>
               <button type="button" className="linkbtn" onClick={() => setPv(null)} disabled={busy === "send"}>Close</button>
             </div>
             <div className="small stack" style={{ gap: 4, borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
               <span><strong>To:</strong> {pv.to.length ? pv.to.join(", ") : <span className="error-text">No email yet. Add one below.</span>}</span>
               <span><strong>From:</strong> {pv.from}</span>
               <span><strong>Subject:</strong> {pv.subject}</span>
-              <span><strong>Attached:</strong> calendar invite (they can tap Yes to add it to their calendar)</span>
+              {pv.mode === "invite" ? <span><strong>Attached:</strong> calendar invite (they can tap Yes to add it to their calendar)</span>
+                : <span><strong>Sends:</strong> automatically {pv.mode === "tomorrow" ? "the day before" : "the morning of"}, around 8 AM ET. Nothing to do.</span>}
             </div>
             <iframe title="Email preview" srcDoc={pv.html} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 8, background: "#fff" }} />
+{pv.mode === "invite" && (<>
             <label>Add a personal note <span className="hint">Optional. Shows under the time and Zoom line.</span>
               <textarea rows={3} value={pv.note} onChange={(e) => setPv({ ...pv, note: e.target.value })} placeholder="Looking forward to hearing more about your practice. Come with one thing that feels heavy right now." />
             </label>
             <label>Also send to <span className="hint">Separate addresses with commas</span>
               <input type="text" placeholder="name@example.com" value={extra} onChange={(e) => setExtra(e.target.value)} />
             </label>
+</>)}
             {pv.err && <p className="error-text" style={{ margin: 0 }}>{pv.err}</p>}
-            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+            {pv.mode !== "invite" ? <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setPv(null)}>Done</button> : <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
               <button type="button" className="btn btn-primary" disabled={!!busy} onClick={send}>{busy === "send" ? "Sending..." : "Send invite"}</button>
-              <button type="button" className="btn" disabled={!!busy} onClick={() => preview(pv.a, pv.note)}>{busy.startsWith("pv-") ? "Updating..." : "Update preview"}</button>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => preview(pv.a, pv.note, pv.mode)}>{busy.startsWith("pv-") ? "Updating..." : "Update preview"}</button>
               <button type="button" className="linkbtn" disabled={busy === "send"} onClick={() => setPv(null)}>Cancel</button>
-            </div>
+            </div>}
           </div>
         </div>
       )}

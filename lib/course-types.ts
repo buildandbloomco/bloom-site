@@ -202,4 +202,9 @@ export interface Appointment {
   invitedAt?: string;
   invitedTo?: string;
   inviteSeq?: number;
+  /** Automatic reminder emails (consults): the day before and the morning of */
+  remind?: { dayBefore: boolean; morningOf: boolean };
+  /** The date each reminder last went out for, so a moved consult gets reminded again */
+  remindedDayBefore?: string;
+  remindedMorning?: string;
 }

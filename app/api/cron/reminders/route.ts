@@ -5,6 +5,8 @@ import { emailReady, sendEmail, sessionMinutes, whenText } from "@/lib/invite";
 import { renderEmail } from "@/lib/email-template";
 import { emailBrand } from "@/lib/email";
 import { sendFollowAlong } from "@/lib/bloom-again";
+import { listAppointments, saveAppointment } from "@/lib/courses";
+import { consultEmail, consultRecipients } from "@/lib/consult-email";
 
 export const dynamic = "force-dynamic";
 
@@ -53,5 +55,26 @@ export async function GET(req: Request) {
     }
     if (changed) await savePlan(plan);
   }
-  return Response.json({ ok: true, date: tomorrow, sent, failed, bloomAgain });
+  // Consult reminders: the day before and the morning of, when turned on for that consult
+  const now = nowET();
+  const toMin = (x: string) => { const [h, m] = x.split(":").map(Number); return h * 60 + m; };
+  const clients = await listClients();
+  let consults = 0;
+  for (const a of await listAppointments()) {
+    if (!a.remind || a.enrollmentId || !a.start) continue;
+    const dayBefore = a.remind.dayBefore && a.date === tomorrow && a.remindedDayBefore !== a.date;
+    const morning = a.remind.morningOf && a.date === today && a.remindedMorning !== a.date && toMin(a.start) > now.min;
+    if (!dayBefore && !morning) continue;
+    const client = clients.find((c) => c.id === a.clientId) ?? null;
+    if (client?.status === "archived") continue;
+    const to = consultRecipients(a, client);
+    if (!to.length) continue;
+    const m = await consultEmail(morning ? "today" : "tomorrow", a, client, settings, origin);
+    const r = await sendEmail({ to, subject: m.subject, text: m.text, html: m.html, replyTo: settings.email || undefined });
+    if (r.ok) {
+      await saveAppointment({ ...a, ...(morning ? { remindedMorning: a.date } : { remindedDayBefore: a.date }) });
+      sent++; consults++;
+    } else failed.push(client?.name || a.guestName || a.title);
+  }
+  return Response.json({ ok: true, date: tomorrow, sent, consults, failed, bloomAgain });
 }
