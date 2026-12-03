@@ -44,9 +44,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     description: [a.link ? `Join the call: ${a.link}` : a.location, portal ? `Your portal: ${portal}` : ""].filter(Boolean).join("\n"),
     organizer: { name: settings.brandName, email: settings.email || fromAddress() }, attendees: to,
   });
-  const subject = `${updated ? "Updated: " : ""}${a.title || "Consultation"}, ${when}`;
+  const auto = `${updated ? "Updated: " : ""}${a.title || "Consultation"}, ${when}`;
+  // A subject you typed in the preview wins; otherwise the automatic one
+  const subject = String(b.subject || "").replace(/[\r\n]+/g, " ").trim().slice(0, 200) || auto;
   // Preview: show exactly what will go out, without sending
-  if (b.preview) return json({ subject, to, html, from: process.env.EMAIL_FROM || settings.brandName });
+  if (b.preview) return json({ subject, auto, to, html, from: process.env.EMAIL_FROM || settings.brandName });
   const sent = await sendEmail({ to, subject, text, html, replyTo: settings.email || undefined, ics });
   if (!sent.ok) return error(sent.error || "Could not send.", 503);
   const next = { ...a, invitedAt: new Date().toISOString(), invitedTo: to.join(", "), inviteSeq: seq, invitedFor: `${a.date} ${a.start}` };

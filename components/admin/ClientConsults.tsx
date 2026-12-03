@@ -67,14 +67,14 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
     const data = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setMsg({ id: a.id, text: data.error || "Could not load the preview.", bad: true });
-    setPv({ a, subject: data.subject, to: data.to, html: data.html, from: data.from, note, err: "" });
+    setPv({ a, subject: pv && pv.a.id === a.id && pv.subject ? pv.subject : data.subject, to: data.to, html: data.html, from: data.from, note, err: "" });
   }
 
   async function send() {
     if (!pv) return;
     if (!pv.to.length) return setPv({ ...pv, err: "Add at least one email address." });
     setBusy("send");
-    const res = await fetch(`/api/admin/appointments/${pv.a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note: pv.note }) });
+    const res = await fetch(`/api/admin/appointments/${pv.a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note: pv.note, subject: pv.subject }) });
     const data = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setPv({ ...pv, err: data.error || "Could not send." });
@@ -181,7 +181,11 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
             <div className="small stack" style={{ gap: 4, borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
               <span><strong>To:</strong> {pv.to.length ? pv.to.join(", ") : <span className="error-text">No email yet. Add one below.</span>}</span>
               <span><strong>From:</strong> {pv.from}</span>
-              <span><strong>Subject:</strong> {pv.subject}</span>
+              {(
+                <label className="small" style={{ fontWeight: 400 }}><strong>Subject</strong> <span className="hint">Edit it if you like</span>
+                  <input type="text" maxLength={200} value={pv.subject} onChange={(e) => setPv({ ...pv, subject: e.target.value })} />
+                </label>
+              )}
               <span><strong>Attached:</strong> calendar invite (they can tap Yes to add it to their calendar)</span>
             </div>
             <iframe title="Email preview" srcDoc={pv.html} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 8, background: "#fff" }} />
