@@ -38,7 +38,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       c.payments.push({ id: addId, kind: "addon", amount: addOn, description: `Add-ons (Zelle from ${n.name})`, date, method: "Zelle" });
       c.requests.push({ id: newId(), addOnIds: n.addOnIds, note: `Paid $${addOn.toFixed(2)} for these add-ons by Zelle.`, date: new Date().toISOString(), status: "new" });
     }
-    const becameActive = c.status === "draft" || c.status === "sent";
+    const becameActive = c.status === "draft" || c.status === "consult" || c.status === "sent";
     if (becameActive) c.status = "active";
     // A confirmed event seat brings the event's books with it
     if (n.event) {

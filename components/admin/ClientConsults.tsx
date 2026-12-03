@@ -50,10 +50,12 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
     const data = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok) return setMsg({ id: "form", text: data.error || "Could not save.", bad: true });
+    const moved = !!data.clientStatus;
+    if (moved) { window.dispatchEvent(new CustomEvent("bb:client-status", { detail: data.clientStatus })); delete data.clientStatus; }
     setItems((xs) => [...xs.filter((x) => x.id !== data.id), data]);
     setForm(null);
     if (body.link && !/^https?:\/\//.test(body.link)) setMsg({ id: data.id, text: "Saved, but the meeting link needs to start with https://", bad: true });
-    else setMsg({ id: data.id, text: form.id ? "Updated." : "Scheduled. It's on your calendar and in their portal." });
+    else setMsg({ id: data.id, text: form.id ? "Updated." : `Scheduled. It's on your calendar and in their portal.${moved ? " They're now in the consult stage." : ""}` });
     if (thenInvite) await invite(data);
   }
 

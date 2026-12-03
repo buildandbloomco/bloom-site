@@ -278,7 +278,7 @@ export interface Lead {
   guides?: { slug: string; title: string; at: string; paid: number; stripeSessionId?: string }[];
 }
 
-export type ClientStatus = "draft" | "sent" | "active" | "completed" | "archived";
+export type ClientStatus = "draft" | "consult" | "sent" | "active" | "completed" | "archived";
 
 export interface Client {
   id: string;

@@ -10,7 +10,7 @@ import NewClient from "@/components/admin/NewClient";
 
 export const dynamic = "force-dynamic";
 
-const STATUS_TAG: Record<string, string> = { draft: "", sent: "gold", active: "green", completed: "green", archived: "" };
+const STATUS_TAG: Record<string, string> = { draft: "", consult: "rust", sent: "gold", active: "green", completed: "green", archived: "" };
 
 export default async function AdminHome() {
   const [everyone, catalog, proposals] = await Promise.all([listClients(), getCatalog(), allProposals()]);

@@ -111,7 +111,7 @@ export default async function Portal({
   const paid = amountPaid(client);
   const owe = outstanding(client.investment, paid);
   const noPay = client.billing === "none";
-  const holdPay = (await getProposal(client.id))?.status === "sent";
+  const holdPay = client.status === "consult" || (await getProposal(client.id))?.status === "sent";
   const hasInvestment = client.investment.total > 0 && !noPay && !holdPay;
   const first = client.contactName || client.name;
 

@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   client.investment.lineItems = o.lineItems.map((l) => ({ ...l }));
   client.investment.total = optionTotal(o);
   client.investment.retainer = Math.min(o.retainer, client.investment.total);
-  if (client.status === "draft" || client.status === "sent") client.status = "active";
+  if (client.status === "draft" || client.status === "consult" || client.status === "sent") client.status = "active";
   await saveClient(client);
   await syncAgreement(client);
   await applyAcceptedOption(client.id, o.id);

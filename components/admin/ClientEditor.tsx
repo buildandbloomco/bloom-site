@@ -16,6 +16,7 @@ const ASSESS_LABEL: Record<string, string> = { leader: "Leader questionnaire", t
 
 const STATUSES: { v: ClientStatus; label: string }[] = [
   { v: "draft", label: "Draft (not sent yet)" },
+  { v: "consult", label: "Consult stage (proposal comes after the call)" },
   { v: "sent", label: "Sent / proposal stage" },
   { v: "active", label: "Active client" },
   { v: "completed", label: "Completed" },
@@ -51,6 +52,12 @@ export default function ClientEditor({
   const [pay, setPay] = useState({ amount: "", description: "", method: "Invoice", kind: "package", date: new Date().toISOString().slice(0, 10), receipt: true });
 
   useEffect(() => setOrigin(window.location.origin), []);
+  // Scheduling a consult on this page can move the stage; keep the dropdown in step without marking unsaved changes
+  useEffect(() => {
+    const on = (e: Event) => setC((x) => ({ ...x, status: (e as CustomEvent<ClientStatus>).detail }));
+    window.addEventListener("bb:client-status", on);
+    return () => window.removeEventListener("bb:client-status", on);
+  }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();

@@ -6,7 +6,7 @@ import type { Client, ClientStatus, Deliverable, DeliverableType, Milestone, Pro
 
 const TYPES: DeliverableType[] = ["document", "folder", "website", "video", "content", "presentation", "design", "recording", "other"];
 
-const STATUSES: ClientStatus[] = ["draft", "sent", "active", "completed", "archived"];
+const STATUSES: ClientStatus[] = ["draft", "consult", "sent", "active", "completed", "archived"];
 const str = (v: unknown, max = 5000) => String(v ?? "").slice(0, max);
 const num = (v: unknown) => Math.max(0, Math.round((Number(v) || 0) * 100) / 100);
 const strList = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x, 500)).filter((x) => x.trim()) : []);

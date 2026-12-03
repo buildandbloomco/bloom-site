@@ -80,7 +80,7 @@ export async function recordCheckoutSession(session: Stripe.Checkout.Session): P
   if (packageAmount <= 0 && addOnTotal <= 0 && total > 0) {
     client.payments.push({ id: newId(), kind: "package", amount: total, description: "Stripe payment" + payer, date, method: "Stripe", stripeSessionId: session.id });
   }
-  const becameActive = client.status === "draft" || client.status === "sent";
+  const becameActive = client.status === "draft" || client.status === "consult" || client.status === "sent";
   if (becameActive) client.status = "active";
   // A paid event seat brings the event's books with it
   if (session.metadata?.kind === "event" && session.metadata.slug) {

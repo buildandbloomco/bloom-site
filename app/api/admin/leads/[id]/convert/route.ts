@@ -4,6 +4,7 @@ import { generateCode, newId } from "@/lib/crypto";
 import { blankConsult, FOCUS_AREAS } from "@/lib/consult";
 import { error, json, requireAdmin } from "@/lib/http";
 import { firstName } from "@/lib/format";
+import { getAppointment, saveAppointment } from "@/lib/courses";
 
 // Turn a website inquiry into a client portal, with a consultation sheet already filled in from their answers
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -65,6 +66,12 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   }
   if (lead.heardFrom) sheet.privateNotes = `${sheet.privateNotes}\nHeard about us: ${lead.heardFrom}`.trim();
   client.consults = [sheet];
+  // A consult they booked online moves onto the client, and they start in the consult stage
+  const appt = lead.consult?.apptId ? await getAppointment(lead.consult.apptId) : null;
+  if (appt) {
+    await saveAppointment({ ...appt, clientId: client.id });
+    client.status = "consult";
+  }
   await saveClient(client);
   for (let i = 0; i < 5; i++) {
     try {

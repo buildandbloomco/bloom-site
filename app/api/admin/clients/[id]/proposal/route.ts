@@ -1,4 +1,4 @@
-import { getCatalog, getClient } from "@/lib/data";
+import { getCatalog, getClient, saveClient } from "@/lib/data";
 import { error, json, requireAdmin } from "@/lib/http";
 import { blankProposal, cleanOptions, getProposal, optionFromClient, saveProposal } from "@/lib/proposals";
 
@@ -32,6 +32,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (b.send === true) {
         if (options.some((o) => !o.lineItems.length)) return error("Every option needs at least one price line before you send.");
         p.status = "sent"; p.sentAt = now; p.viewedAt = null;
+        // The consult is done once the proposal goes out
+        if (client.status === "draft" || client.status === "consult") { client.status = "sent"; await saveClient(client); }
       }
       if (b.send === false) { p.status = "draft"; p.sentAt = null; }
       break;

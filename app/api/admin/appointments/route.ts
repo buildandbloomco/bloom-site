@@ -1,4 +1,5 @@
 import { getEnrollment, saveAppointment, saveEnrollment } from "@/lib/courses";
+import { getClient, saveClient } from "@/lib/data";
 import { newId } from "@/lib/crypto";
 import { error, json, requireAdmin } from "@/lib/http";
 import { cleanAppt } from "@/lib/appt";
@@ -20,5 +21,11 @@ export async function POST(req: Request) {
     }
   }
   await saveAppointment(a);
-  return json(a);
+  // Scheduling a consult for a brand-new client moves them to the consult stage
+  let clientStatus = "";
+  if (a.kind === "consult" && a.clientId) {
+    const c = await getClient(a.clientId);
+    if (c && c.status === "draft") { c.status = "consult"; await saveClient(c); clientStatus = c.status; }
+  }
+  return json(clientStatus ? { ...a, clientStatus } : a);
 }
