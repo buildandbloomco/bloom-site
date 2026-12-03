@@ -26,8 +26,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const when = whenText(a.date, a.start, minutes);
   const first = (client?.contactName || a.guestName || "").split(" ")[0] || "there";
   const note = String(b.note || "").trim().slice(0, 1500);
-  const updated = !!a.invitedAt;
-  const seq = (a.inviteSeq ?? 0) + (updated ? 1 : 0);
+  // Only call it an update when the time actually changed since the last invite
+  const updated = !!a.invitedAt && !!a.invitedFor && a.invitedFor !== `${a.date} ${a.start}`;
+  const seq = (a.inviteSeq ?? 0) + (a.invitedAt ? 1 : 0);
   const portal = client ? `${origin}/portal` : "";
   const code = client?.codeEnc && client.status !== "archived" ? decryptCode(client.codeEnc) : "";
   const { html, text } = renderEmail(await emailBrand(origin), {
@@ -48,7 +49,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (b.preview) return json({ subject, to, html, from: process.env.EMAIL_FROM || settings.brandName });
   const sent = await sendEmail({ to, subject, text, html, replyTo: settings.email || undefined, ics });
   if (!sent.ok) return error(sent.error || "Could not send.", 503);
-  const next = { ...a, invitedAt: new Date().toISOString(), invitedTo: to.join(", "), inviteSeq: seq };
+  const next = { ...a, invitedAt: new Date().toISOString(), invitedTo: to.join(", "), inviteSeq: seq, invitedFor: `${a.date} ${a.start}` };
   await saveAppointment(next);
   return json(next);
 }

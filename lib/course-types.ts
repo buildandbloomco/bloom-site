@@ -202,4 +202,6 @@ export interface Appointment {
   invitedAt?: string;
   invitedTo?: string;
   inviteSeq?: number;
+  /** Date and start time the last invite was for, so a plain resend is not called an update */
+  invitedFor?: string;
 }
