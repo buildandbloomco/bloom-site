@@ -204,4 +204,9 @@ export interface Appointment {
   inviteSeq?: number;
   /** Date and start time the last invite was for, so a plain resend is not called an update */
   invitedFor?: string;
+  /** Automatic reminder emails (consults): the day before and the morning of */
+  remind?: { dayBefore: boolean; morningOf: boolean };
+  /** The date each reminder last went out for, so a moved consult gets reminded again */
+  remindedDayBefore?: string;
+  remindedMorning?: string;
 }

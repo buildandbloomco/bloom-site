@@ -17,6 +17,7 @@ export function cleanAppt(b: Partial<Appointment>, base: Appointment): Appointme
     notes: str(b.notes, 3000),
     countsAsSession: !!b.countsAsSession && !!str(b.enrollmentId),
     blocksDay: !!b.blocksDay,
+    remind: b.remind && typeof b.remind === "object" ? { dayBefore: !!b.remind.dayBefore, morningOf: !!b.remind.morningOf } : base.remind,
   };
 }
 
