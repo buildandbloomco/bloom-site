@@ -19,7 +19,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const client = a.clientId ? await getClient(a.clientId) : null;
   const b = await req.json().catch(() => ({}));
   const to = [...new Set([client?.email || "", a.guestEmail || "", ...String(b.extra || "").split(/[,\s]+/)].map((x) => x.trim().toLowerCase()).filter(isEmail))].slice(0, 10);
-  if (!to.length) return error("Add the client's email on this page first, or type an address.");
+  if (!to.length && !b.preview) return error("Add the client's email on this page first, or type an address.");
   const [settings, origin] = await Promise.all([getSettings(), siteOrigin()]);
   const minutes = a.end && mins(a.end) > mins(a.start) ? mins(a.end) - mins(a.start) : 60;
   const when = whenText(a.date, a.start, minutes);
@@ -41,7 +41,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     description: [a.link ? `Join the call: ${a.link}` : a.location, portal ? `Your portal: ${portal}` : ""].filter(Boolean).join("\n"),
     organizer: { name: settings.brandName, email: settings.email || fromAddress() }, attendees: to,
   });
-  const sent = await sendEmail({ to, subject: `${updated ? "Updated: " : ""}${a.title || "Consultation"}, ${when}`, text, html, replyTo: settings.email || undefined, ics });
+  const subject = `${updated ? "Updated: " : ""}${a.title || "Consultation"}, ${when}`;
+  // Preview: show exactly what will go out, without sending
+  if (b.preview) return json({ subject, to, html, from: process.env.EMAIL_FROM || settings.brandName });
+  const sent = await sendEmail({ to, subject, text, html, replyTo: settings.email || undefined, ics });
   if (!sent.ok) return error(sent.error || "Could not send.", 503);
   const next = { ...a, invitedAt: new Date().toISOString(), invitedTo: to.join(", "), inviteSeq: seq };
   await saveAppointment(next);

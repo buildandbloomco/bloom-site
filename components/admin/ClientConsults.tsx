@@ -30,6 +30,7 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
   const [msg, setMsg] = useState<{ id: string; text: string; bad?: boolean } | null>(null);
   const [extra, setExtra] = useState("");
   const [showPast, setShowPast] = useState(false);
+  const [pv, setPv] = useState<{ a: Appointment; subject: string; to: string[]; html: string; from: string; note: string; err: string } | null>(null);
 
   const upcoming = items.filter((a) => a.date >= today).sort((x, y) => sortKey(x).localeCompare(sortKey(y)));
   const past = items.filter((a) => a.date < today).sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
@@ -56,17 +57,30 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
     setForm(null);
     if (body.link && !/^https?:\/\//.test(body.link)) setMsg({ id: data.id, text: "Saved, but the meeting link needs to start with https://", bad: true });
     else setMsg({ id: data.id, text: form.id ? "Updated." : `Scheduled. It's on your calendar and in their portal.${moved ? " They're now in the consult stage." : ""}` });
-    if (thenInvite) await invite(data);
+    if (thenInvite) await preview(data);
   }
 
-  async function invite(a: Appointment) {
-    setBusy(`inv-${a.id}`);
-    const res = await fetch(`/api/admin/appointments/${a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra }) });
+  // Open the email exactly as the client will get it; nothing sends until you press Send
+  async function preview(a: Appointment, note = pv?.note ?? "") {
+    setBusy(`pv-${a.id}`);
+    const res = await fetch(`/api/admin/appointments/${a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note, preview: true }) });
     const data = await res.json().catch(() => ({}));
     setBusy("");
-    if (!res.ok) return setMsg({ id: a.id, text: data.error || "Could not send.", bad: true });
-    setItems((xs) => xs.map((x) => (x.id === a.id ? data : x)));
-    setMsg({ id: a.id, text: `Invite sent to ${data.invitedTo}.` });
+    if (!res.ok) return setMsg({ id: a.id, text: data.error || "Could not load the preview.", bad: true });
+    setPv({ a, subject: data.subject, to: data.to, html: data.html, from: data.from, note, err: "" });
+  }
+
+  async function send() {
+    if (!pv) return;
+    if (!pv.to.length) return setPv({ ...pv, err: "Add at least one email address." });
+    setBusy("send");
+    const res = await fetch(`/api/admin/appointments/${pv.a.id}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extra, note: pv.note }) });
+    const data = await res.json().catch(() => ({}));
+    setBusy("");
+    if (!res.ok) return setPv({ ...pv, err: data.error || "Could not send." });
+    setItems((xs) => xs.map((x) => (x.id === pv.a.id ? data : x)));
+    setMsg({ id: pv.a.id, text: `Invite sent to ${data.invitedTo}.` });
+    setPv(null);
   }
 
   async function remove(a: Appointment) {
@@ -93,7 +107,7 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
         {!isPast && (
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             {a.link && <button type="button" className="btn btn-sm" onClick={() => copy(a)}>Copy link</button>}
-            {emailOn && <button type="button" className="btn btn-sm btn-dark" disabled={!!busy} onClick={() => invite(a)}>{busy === `inv-${a.id}` ? "Sending..." : a.invitedAt ? "Resend invite" : "Email invite"}</button>}
+            {emailOn && <button type="button" className="btn btn-sm btn-dark" disabled={!!busy} onClick={() => preview(a, "")}>{busy === `pv-${a.id}` ? "Opening..." : a.invitedAt ? "Resend invite" : "Email invite"}</button>}
             <button type="button" className="linkbtn small" onClick={() => edit(a)}>Edit</button>
             <button type="button" className="linkbtn small" disabled={!!busy} onClick={() => remove(a)}>Remove</button>
           </div>
@@ -140,7 +154,7 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
             </label>
           )}
           <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-            {emailOn && <button type="button" className="btn btn-primary" disabled={!!busy} onClick={(e) => save(e, true)}>{busy ? "Saving..." : "Save and email invite"}</button>}
+            {emailOn && <button type="button" className="btn btn-primary" disabled={!!busy} onClick={(e) => save(e, true)}>{busy ? "Saving..." : "Save and preview invite"}</button>}
             <button className={emailOn ? "btn" : "btn btn-primary"} disabled={!!busy}>{busy === "save" ? "Saving..." : form.id ? "Save changes" : "Save"}</button>
             <button type="button" className="linkbtn" onClick={() => setForm(null)}>Cancel</button>
           </div>
@@ -156,6 +170,36 @@ export default function ClientConsults({ clientId, clientEmail, initial, default
         </button>
       )}
       {showPast && past.map((a) => row(a, true))}
+      {pv && (
+        <div role="dialog" aria-modal="true" aria-label="Preview invite" onClick={(e) => { if (e.target === e.currentTarget && busy !== "send") setPv(null); }}
+          style={{ position: "fixed", inset: 0, background: "rgba(20,24,20,.55)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div className="card stack" style={{ gap: 12, width: "min(760px, 100%)", maxHeight: "94vh", overflow: "auto", background: "var(--paper, #fffdf8)" }}>
+            <div className="row between" style={{ gap: 8 }}>
+              <h3 style={{ margin: 0 }}>Preview invite</h3>
+              <button type="button" className="linkbtn" onClick={() => setPv(null)} disabled={busy === "send"}>Close</button>
+            </div>
+            <div className="small stack" style={{ gap: 4, borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
+              <span><strong>To:</strong> {pv.to.length ? pv.to.join(", ") : <span className="error-text">No email yet. Add one below.</span>}</span>
+              <span><strong>From:</strong> {pv.from}</span>
+              <span><strong>Subject:</strong> {pv.subject}</span>
+              <span><strong>Attached:</strong> calendar invite (they can tap Yes to add it to their calendar)</span>
+            </div>
+            <iframe title="Email preview" srcDoc={pv.html} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 8, background: "#fff" }} />
+            <label>Add a personal note <span className="hint">Optional. Shows under the time and Zoom line.</span>
+              <textarea rows={3} value={pv.note} onChange={(e) => setPv({ ...pv, note: e.target.value })} placeholder="Looking forward to hearing more about your practice. Come with one thing that feels heavy right now." />
+            </label>
+            <label>Also send to <span className="hint">Separate addresses with commas</span>
+              <input type="text" placeholder="name@example.com" value={extra} onChange={(e) => setExtra(e.target.value)} />
+            </label>
+            {pv.err && <p className="error-text" style={{ margin: 0 }}>{pv.err}</p>}
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-primary" disabled={!!busy} onClick={send}>{busy === "send" ? "Sending..." : "Send invite"}</button>
+              <button type="button" className="btn" disabled={!!busy} onClick={() => preview(pv.a, pv.note)}>{busy.startsWith("pv-") ? "Updating..." : "Update preview"}</button>
+              <button type="button" className="linkbtn" disabled={busy === "send"} onClick={() => setPv(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
