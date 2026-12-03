@@ -1,3 +1,4 @@
+import { normalizeCode } from "@/lib/crypto";
 import { CodeTakenError, getClient, setClientCode } from "@/lib/data";
 import { generateCode } from "@/lib/crypto";
 import { error, json, requireAdmin } from "@/lib/http";
@@ -16,5 +17,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch (e) {
     return error(e instanceof CodeTakenError || e instanceof Error ? e.message : "Could not set code.");
   }
-  return json({ code: code.toUpperCase().replace(/\s+/g, "") });
+  return json({ code: normalizeCode(code) });
 }

@@ -4,6 +4,7 @@ import { error, json, requireAdmin, siteOrigin } from "@/lib/http";
 import { fromAddress, inviteIcs, sendEmail, whenText } from "@/lib/invite";
 import { renderEmail } from "@/lib/email-template";
 import { emailBrand } from "@/lib/email";
+import { decryptCode } from "@/lib/crypto";
 
 const isEmail = (v: string) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(v);
 const mins = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
@@ -28,10 +29,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const updated = !!a.invitedAt;
   const seq = (a.inviteSeq ?? 0) + (updated ? 1 : 0);
   const portal = client ? `${origin}/portal` : "";
+  const code = client?.codeEnc && client.status !== "archived" ? decryptCode(client.codeEnc) : "";
   const { html, text } = renderEmail(await emailBrand(origin), {
     eyebrow: updated ? "Updated time" : "You're on the calendar",
     heading: a.title || "Consultation",
-    body: [`Hi ${first},`, `Our ${(a.title || "consultation").toLowerCase()} is **${when}**.`, a.link ? "We'll meet on Zoom. The link is below and in the calendar invite." : a.location ? `**Where:** ${a.location}` : "", a.notes && b.includeNotes ? a.notes : "", note].filter(Boolean).join("\n\n"),
+    body: [`Hi ${first},`, `Our ${(a.title || "consultation").toLowerCase()} is **${when}**.`, a.link ? "We'll meet on Zoom. The link is below and in the calendar invite." : a.location ? `**Where:** ${a.location}` : "", a.notes && b.includeNotes ? a.notes : "", note, code ? `**Your portal code: ${code}**\nTap Open your portal below and enter it to see our call and anything I share with you.` : ""].filter(Boolean).join("\n\n"),
     buttons: [...(a.link ? [{ label: "Join the call", url: a.link }] : []), ...(portal ? [{ label: "Open your portal", url: portal }] : [])],
     note: "The calendar invite is attached. Reply to this email if you need a different time.",
     signoff: `Talk soon,\n${settings.brandName}`,

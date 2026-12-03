@@ -418,7 +418,7 @@ export class CodeTakenError extends Error {}
 
 export async function setClientCode(c: Client, code: string) {
   const norm = normalizeCode(code);
-  if (norm.length < 6) throw new Error("Access codes need at least 6 characters.");
+  if (norm.length < 4) throw new Error("Access codes need at least 4 letters or numbers.");
   if (!/^[A-Z0-9-]+$/.test(norm)) throw new Error("Use only letters, numbers, and dashes in access codes.");
   const idx = codeIndex(norm);
   const owner = await kv().hget<string>(K.codes, idx);

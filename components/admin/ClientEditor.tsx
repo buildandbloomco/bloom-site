@@ -48,6 +48,7 @@ export default function ClientEditor({
   const [code, setCode] = useState(initialCode);
   const [customCode, setCustomCode] = useState("");
   const [codeMsg, setCodeMsg] = useState("");
+  const [codeErr, setCodeErr] = useState(false);
   const [origin, setOrigin] = useState("");
   const [pay, setPay] = useState({ amount: "", description: "", method: "Invoice", kind: "package", date: new Date().toISOString().slice(0, 10), receipt: true });
 
@@ -102,14 +103,14 @@ export default function ClientEditor({
 
   async function newCode(useCustom: boolean) {
     if (!confirm("Change this client's access code? The old code will stop working right away.")) return;
-    setCodeMsg("");
+    setCodeMsg(""); setCodeErr(false);
     const res = await fetch(`/api/admin/clients/${c.id}/code`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: useCustom ? customCode : "" }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return setCodeMsg(data.error || "Could not change code.");
+    if (!res.ok) { setCodeErr(true); return setCodeMsg(data.error || "Could not change code."); }
     setCode(data.code);
     setCustomCode("");
     setCodeMsg("New code is live.");
@@ -426,11 +427,12 @@ Reach out with any questions. So glad to build with you.`;
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => newCode(false)}>Generate a new code</button>
                 <div className="row" style={{ flexWrap: "nowrap" }}>
                   <input type="text" placeholder="Or type your own" value={customCode} onChange={(e) => setCustomCode(e.target.value)} />
-                  <button type="button" className="btn btn-sm btn-ghost" disabled={customCode.trim().length < 6} onClick={() => newCode(true)}>Set</button>
+                  <button type="button" className="btn btn-sm btn-ghost" disabled={!customCode.trim()} onClick={() => newCode(true)}>Set</button>
                 </div>
+                <span className="tiny muted">At least 4 letters or numbers. Spaces and punctuation drop out, so &ldquo;Dr. Ben&rdquo; becomes DRBEN.</span>
               </div>
             </details>
-            {codeMsg && <p className="ok-text">{codeMsg}</p>}
+            {codeMsg && <p className={codeErr ? "error-text" : "ok-text"}>{codeMsg}</p>}
             <a className="btn btn-sm btn-ghost" href={`/api/admin/clients/${c.id}/preview`} target="_blank" rel="noopener noreferrer">
               Preview their portal ↗
             </a>
