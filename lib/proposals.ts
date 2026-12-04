@@ -1,3 +1,4 @@
+import { cleanSchedule } from "./pricing";
 import "server-only";
 import { kv } from "./kv";
 import { newId } from "./crypto";
@@ -37,6 +38,7 @@ export function cleanOptions(raw: unknown, validServiceIds: Set<string>): Propos
     retainer: amt(o.retainer),
     recommended: !!o.recommended,
     badge: str(o.badge, 40).trim(),
+    schedule: cleanSchedule(o.schedule),
   }));
   let seen = false;
   for (const o of list) { if (o.recommended && seen) o.recommended = false; if (o.recommended) seen = true; }

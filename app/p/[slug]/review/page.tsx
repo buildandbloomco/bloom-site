@@ -1,3 +1,4 @@
+import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
@@ -15,6 +16,7 @@ export default async function ClientReview({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/review`));
+  if (await portalGated(client)) redirect(`/p/${slug}`);
   const r = await getReview(client.id);
   if (!r?.sharedAt) notFound();
   const [data, settings] = await Promise.all([reviewData(client.id, r.from, r.to), getSettings()]);

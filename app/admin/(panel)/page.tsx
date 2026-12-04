@@ -1,4 +1,4 @@
-import { seedDrBen } from "@/lib/seed-drben";
+import { drBenPlan, seedDrBen } from "@/lib/seed-drben";
 import Link from "next/link";
 import { amountPaid, getCatalog, listClients, totalCollected } from "@/lib/data";
 import { money, shortDate } from "@/lib/format";
@@ -15,6 +15,7 @@ const STATUS_TAG: Record<string, string> = { draft: "", consult: "rust", sent: "
 
 export default async function AdminHome() {
   await seedDrBen().catch(() => {});
+  await drBenPlan().catch(() => {});
   const [everyone, catalog, proposals] = await Promise.all([listClients(), getCatalog(), allProposals()]);
   // Event guests are leads until you make them an active client
   const clients = everyone.filter((c) => c.kind !== "guest");

@@ -96,3 +96,47 @@ export function seedDrBen() {
   })().catch((e) => { running = null; throw e; });
   return running;
 }
+
+/**
+ * One-time (Dec 4, 2026): Dr. Ben chose the Launch Setup Sprint on a payment plan.
+ * His proposal becomes that one option with the plan, and his portal stays closed until he accepts and pays the retainer.
+ */
+const FLAG2 = "bb:mig:drben-plan1";
+const PLAN = [
+  { label: "Retainer", amount: 300, due: "2026-12-10" },
+  { label: "Payment 2", amount: 325, due: "2027-01-10" },
+  { label: "Payment 3", amount: 325, due: "2027-02-10" },
+];
+let running2: Promise<void> | null = null;
+export function drBenPlan() {
+  if (!running2) running2 = (async () => {
+    if (await kv().get(FLAG2)) return;
+    await seedDrBen().catch(() => {});
+    const found = (await listClients()).find((c) => /ben\s+(c\.?\s+)?johnson|dr\.?\s*ben/i.test(`${c.name} ${c.contactName}`));
+    if (!found) return;
+    const client = (await getClient(found.id))!;
+    const { getProposal, saveProposal } = await import("./proposals");
+    const { parseIncludes, parsePriceLines } = await import("./consult");
+    const p = await getProposal(client.id);
+    if (p?.status === "accepted") {
+      client.investment.schedule = PLAN.map((x) => ({ ...x }));
+      client.investment.retainer = PLAN[0].amount;
+    } else {
+      let opt = p?.options.find((o) => /launch setup sprint/i.test(o.name) && !/\+|support/i.test(o.name));
+      if (!opt) {
+        const sheetOpt = client.consults.flatMap((c) => c.options ?? []).find((o) => /launch setup sprint/i.test(o.name) && !/\+|support/i.test(o.name));
+        if (!sheetOpt) return; // nothing to build from yet
+        opt = { id: newId(), name: sheetOpt.name, badge: "", recommended: true, summary: sheetOpt.summary, serviceIds: [], customItems: parseIncludes(sheetOpt.includes), lineItems: parsePriceLines(sheetOpt.prices), retainer: 300 };
+      }
+      Object.assign(opt, { badge: "Your choice", recommended: true, retainer: PLAN[0].amount, schedule: PLAN.map((x) => ({ ...x })) });
+      const next = p ?? { status: "draft" as const, intro: "", expires: "", options: [], sentAt: null, viewedAt: null, acceptedAt: null, acceptedOptionId: "", acceptedName: "", acceptedTitle: "", acceptedIp: "" };
+      next.options = [opt];
+      next.intro = "Thank you for our conversation. You chose the Launch Setup Sprint, on a payment plan that fits your budget: $300 to begin, then $325 in January and $325 in February. You can pay by card or Zelle right in your portal. Once you accept and your retainer is in, your full portal opens and we get started.";
+      await saveProposal(client.id, next);
+    }
+    client.gateUntilPaid = true;
+    await saveClient(client);
+    await kv().set(FLAG2, true);
+  })().catch((e) => { running2 = null; throw e; });
+  return running2;
+}

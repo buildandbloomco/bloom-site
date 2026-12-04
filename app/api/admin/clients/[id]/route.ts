@@ -1,3 +1,4 @@
+import { cleanSchedule } from "@/lib/pricing";
 import { deleteClient, getClient, saveClient, uniqueSlug, slugify } from "@/lib/data";
 import { error, json, requireAdmin } from "@/lib/http";
 import { ensureAgreement, syncAgreement } from "@/lib/agreements";
@@ -47,7 +48,9 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
         .map((l: { label?: string; amount?: number }) => ({ label: str(l.label, 200), amount: num(l.amount) }))
         .filter((l: { label: string }) => l.label.trim()),
       note: str(b.investment?.note, 1000),
+      schedule: cleanSchedule(b.investment?.schedule),
     },
+    gateUntilPaid: !!b.gateUntilPaid,
     addOnIds: strList(b.addOnIds),
     libraryIds: strList(b.libraryIds),
     deliverables: (Array.isArray(b.deliverables) ? b.deliverables : [])

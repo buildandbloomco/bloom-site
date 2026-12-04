@@ -57,7 +57,7 @@ export async function saveContractSettings(c: ContractSettings) { await kv().set
 /** A fingerprint of everything on the client page that the agreement is written from */
 export function agreementSource(client: Client, planEnabled: boolean): string {
   const p = client.package, i = client.investment;
-  return createHash("sha256").update(JSON.stringify([client.name, p.serviceIds, p.customItems, p.format, p.duration, i.total, i.retainer, i.lineItems, client.billing ?? "standard", planEnabled])).digest("hex").slice(0, 24);
+  return createHash("sha256").update(JSON.stringify([client.name, p.serviceIds, p.customItems, p.format, p.duration, i.total, i.retainer, i.lineItems, client.billing ?? "standard", planEnabled, ...(i.schedule?.length ? [i.schedule] : [])])).digest("hex").slice(0, 24);
 }
 const isAuto = (a: Agreement) => a.auto ?? (a.title === "Client Services Agreement" || a.title === "Event Services Agreement");
 
@@ -104,7 +104,12 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
   if (client.billing === "none") fees = "Fees for these services are billed as we have already agreed between us. This Agreement does not change that arrangement.";
   else if (inv.total > 0) {
     const lines = inv.lineItems.length > 1 ? inv.lineItems.map((l) => `- ${l.label}: ${l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)}`).join("\n") + "\n\n" : "";
-    fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due before work begins.` : ""} ${inv.retainer > 0 && inv.retainer < inv.total ? "The remaining balance is" : "Payment is"} due as shown in your client portal.`;
+    const payPlan = inv.schedule ?? [];
+    const due = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+    fees = payPlan.length
+      ? `${lines}The total fee for these services is ${money(inv.total)}, paid on this payment plan:\n\n${payPlan.map((x, k) => `- ${x.label}: ${money(x.amount)}${x.due ? `, due ${due(x.due)}` : ""}${k === 0 ? " (retainer, due before work begins)" : ""}`).join("\n")}\n\nThe retainer is non-refundable. You may pay the remaining balance early at any time.`
+      : `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due before work begins.` : ""} ${inv.retainer > 0 && inv.retainer < inv.total ? "The remaining balance is" : "Payment is"} due as shown in your client portal.`;
+    if (!isEvent && settings.zelle) fees += ` Payments may be made by card through your client portal or by Zelle to ${settings.zelle}${settings.zelleName ? ` (${settings.zelleName})` : ""}.`;
   } else fees = "Your fees are the amounts shown in the proposal in your client portal.";
   const date = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
   let event: { what: string; balanceDue: string; payment: string; paymentTerms: string; cancelTerms: string } | undefined;

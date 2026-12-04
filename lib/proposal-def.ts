@@ -10,6 +10,8 @@ export interface ProposalOption {
   recommended: boolean;
   /** Optional label on the card, like "Your choice" or "Optional upgrade". Shown in place of "Recommended". */
   badge?: string;
+  /** Optional payment plan for this option. The first payment is the retainer. */
+  schedule?: { label: string; amount: number; due: string }[];
 }
 export interface Proposal {
   status: "draft" | "sent" | "accepted";

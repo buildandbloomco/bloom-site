@@ -1,3 +1,4 @@
+import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export default async function AssessmentPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/assessment`));
+  if (await portalGated(client)) redirect(`/p/${slug}`);
   const [a, settings, origin] = await Promise.all([getAssessment(client.id), getSettings(), siteOrigin()]);
   const head = (
     <div className="section-head" style={{ marginBottom: 0 }}>

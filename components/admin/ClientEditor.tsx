@@ -1,5 +1,6 @@
 "use client";
 
+import ScheduleField from "./ScheduleField";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { money, priceLabel, shortDate } from "@/lib/format";
@@ -328,6 +329,8 @@ Reach out with any questions. So glad to build with you.`;
               <label>Package total ($)<input type="number" min={0} step="0.01" value={c.investment.total || ""} onChange={(e) => update((d) => void (d.investment.total = Number(e.target.value)))} /></label>
               <label>Retainer to begin ($) <span className="hint">0 = no retainer option</span><input type="number" min={0} step="0.01" value={c.investment.retainer || ""} onChange={(e) => update((d) => void (d.investment.retainer = Number(e.target.value)))} /></label>
             </div>
+            <ScheduleField value={c.investment.schedule} total={c.investment.total} onChange={(s) => update((d) => { d.investment.schedule = s; if (s.length) d.investment.retainer = s[0].amount; })} />
+            <label className="row" style={{ gap: 8, alignItems: "flex-start" }}><input type="checkbox" style={{ width: "auto", marginTop: 4 }} checked={!!c.gateUntilPaid} onChange={(e) => update((d) => void (d.gateUntilPaid = e.target.checked))} /><span className="small">Keep the rest of their portal closed until they accept their proposal and pay the retainer. Until then they see only their proposal, agreement, and payment.</span></label>
             <label>Note under the numbers<input type="text" value={c.investment.note} onChange={(e) => update((d) => void (d.investment.note = e.target.value))} placeholder="Payment plans available. Ask us!" /></label>
           </section>
 

@@ -297,6 +297,8 @@ export interface Lead {
   guides?: { slug: string; title: string; at: string; paid: number; stripeSessionId?: string }[];
 }
 
+export interface Installment { label: string; amount: number; due: string }
+
 export type ClientStatus = "draft" | "consult" | "sent" | "active" | "completed" | "archived";
 
 export interface Client {
@@ -333,7 +335,11 @@ export interface Client {
     retainer: number;
     lineItems: { label: string; amount: number }[];
     note: string;
+    /** A payment plan: each payment, its amount, and its due date (YYYY-MM-DD). The first is the retainer. */
+    schedule?: Installment[];
   };
+  /** Show only the proposal, agreement, and payment until they accept and pay the retainer */
+  gateUntilPaid?: boolean;
   addOnIds: string[];
   libraryIds: string[];
   deliverables: Deliverable[];

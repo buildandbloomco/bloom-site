@@ -1,3 +1,4 @@
+import { drBenPlan } from "@/lib/seed-drben";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCatalog, getClient } from "@/lib/data";
@@ -9,6 +10,7 @@ import ProposalEditor from "@/components/admin/ProposalEditor";
 export const dynamic = "force-dynamic";
 
 export default async function ProposalPage({ params }: { params: Promise<{ id: string }> }) {
+  await drBenPlan().catch(() => {});
   const { id } = await params;
   const client = await getClient(id);
   if (!client) notFound();

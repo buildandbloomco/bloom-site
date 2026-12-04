@@ -1,4 +1,4 @@
-import { seedDrBen } from "@/lib/seed-drben";
+import { drBenPlan, seedDrBen } from "@/lib/seed-drben";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getCatalog, getClient, getSettings } from "@/lib/data";
@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function EditClient({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await seedDrBen().catch(() => {});
+  await drBenPlan().catch(() => {});
   const [client, catalog] = await Promise.all([getClient(id), getCatalog()]);
   if (!client) notFound();
   const [plan, a, responses, appts, settings] = await Promise.all([getPlan(id), getAssessment(id), listResponses(id), listAppointments(), getSettings()]);

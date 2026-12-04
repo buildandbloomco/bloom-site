@@ -9,7 +9,8 @@ import { redirect } from "next/navigation";
 import { currentClient, portalFallback } from "@/lib/auth";
 import { amountPaid, getCatalog, getClient, getSettings, toPublic } from "@/lib/data";
 import { money, shortDate } from "@/lib/format";
-import { outstanding } from "@/lib/pricing";
+import { planStatus, outstanding } from "@/lib/pricing";
+import { portalGated } from "@/lib/gate";
 import { recordCheckoutSession, stripe } from "@/lib/stripe";
 import AddOnsAndPay from "@/components/AddOnsAndPay";
 import SignOut from "@/components/SignOut";
@@ -113,6 +114,8 @@ export default async function Portal({
   const noPay = client.billing === "none";
   const holdPay = client.status === "consult" || (await getProposal(client.id))?.status === "sent";
   const hasInvestment = client.investment.total > 0 && !noPay && !holdPay;
+  // Until they accept and pay the retainer (when that is turned on), only the proposal, agreement, and payment show
+  const gated = await portalGated(client);
   const first = client.contactName || client.name;
 
   const showWork = hasWork(pub);
@@ -144,9 +147,14 @@ export default async function Portal({
   const isActive = client.status === "active" || client.status === "completed";
   const gettingStarted = !isActive;
   const needs: Need[] = [];
+  const soonPayD = new Date(`${today}T12:00:00Z`); soonPayD.setUTCDate(soonPayD.getUTCDate() + 14);
+  const soonPay = soonPayD.toISOString().slice(0, 10);
   if (proposalOpen && proposal && !isExpired(proposal, today)) needs.push({ label: "Review and accept your proposal", detail: proposal.expires ? `Good through ${longDate(proposal.expires)}` : proposal.options.length > 1 ? `${proposal.options.length} options to choose from` : undefined, href: `/p/${slug}/proposal`, cta: "Review" });
   if (!proposalOpen) for (const a of toSign) needs.push({ label: `Sign: ${a.title}`, detail: "About two minutes", href: `/p/${slug}/agreements/${a.id}`, cta: "Read and sign" });
   if (hasInvestment && client.investment.retainer > 0 && paid < client.investment.retainer && !pendingZelle.length) needs.push({ label: `Pay your ${money(client.investment.retainer)} retainer`, detail: toSign.some((a) => a.requiredToPay) ? "After your agreement is signed" : undefined, href: "#pay", cta: "Go to payment" });
+  // Payment plan: once the retainer is in, the next payment shows here two weeks before it is due
+  const planNext = hasInvestment && client.investment.schedule?.length ? planStatus(client.investment, paid).next : null;
+  if (planNext && planNext.index > 0 && !pendingZelle.length && (!planNext.due || planNext.due <= soonPay)) needs.push({ label: `Pay ${planNext.label.toLowerCase().startsWith("payment") ? planNext.label.toLowerCase() : planNext.label}: ${money(planNext.left)}`, detail: planNext.due ? (planNext.due < today ? `Was due ${longDate(planNext.due)}` : `Due ${longDate(planNext.due)}`) : undefined, href: "#pay", cta: "Go to payment" });
   for (const c of pub.consults.filter((x) => x.shared && !x.clientConfirmedAt).slice(0, 1)) needs.push({ label: "Confirm your consultation summary", detail: "Check that we heard you right", href: "#consult", cta: "Review" });
   if (fin.enabled && fin.accessRequest) needs.push({ label: "Build & Bloom asked to review your Money", detail: "Your choice. You can share a summary, everything, or keep it private.", href: `/p/${slug}/money`, cta: "Decide" });
   if (build.enabled && !build.intakeSubmittedAt) needs.push({ label: "Finish your build questionnaire", detail: `${intakeProgress(build).percent}% done. It saves as you go.`, href: `/p/${slug}/build#questions`, cta: "Continue" });
@@ -227,9 +235,18 @@ export default async function Portal({
 
         <NeedsYou first={first.split(" ")[0]} needs={needs} next={nextUp} />
 
-        <WorkspaceHub slug={slug} plan={plan} assessment={assessment} today={today} />
+        {gated && (
+          <section className="section" style={{ paddingTop: 0, paddingBottom: 0 }}>
+            <div className="wrap"><div className="card" style={{ textAlign: "center" }}>
+              <strong>The rest of your portal opens once your proposal is accepted and your retainer is paid.</strong>
+              <p className="small muted" style={{ margin: "6px 0 0" }}>Your sessions, tools, and resources will all be here.</p>
+            </div></div>
+          </section>
+        )}
 
-        {build.enabled && (
+        {!gated && <WorkspaceHub slug={slug} plan={plan} assessment={assessment} today={today} />}
+
+        {!gated && build.enabled && (
           <section className="section" style={{ paddingBottom: 0 }} id="build">
             <div className="wrap">
               <div className="ws-card" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
@@ -244,7 +261,7 @@ export default async function Portal({
           </section>
         )}
 
-        {fin.enabled && (
+        {!gated && fin.enabled && (
           <section className="section" style={{ paddingBottom: 0 }}>
             <div className="wrap">
               <div className="ws-card" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
@@ -258,7 +275,7 @@ export default async function Portal({
           </section>
         )}
 
-        {review?.sharedAt && (
+        {!gated && review?.sharedAt && (
           <section className="section" style={{ paddingBottom: 0 }}>
             <div className="wrap">
               <div className="ws-card" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
@@ -274,7 +291,7 @@ export default async function Portal({
 
         {myCourses.length > 0 && <MyCourses items={myCourses} />}
 
-        {hasLibrary && (
+        {!gated && hasLibrary && (
           <section className="section" id="wellness-library" style={{ paddingBottom: 0 }}>
             <div className="wrap">
               <div className="dark-card row between" style={{ gap: 20 }}>
@@ -342,7 +359,7 @@ export default async function Portal({
         </section>
 
         {/* BOOK */}
-        {client.showBooking && (
+        {!gated && client.showBooking && (
           <section className="section" id="book">
             <div className="wrap">
               <div className="section-head">
@@ -452,7 +469,9 @@ export default async function Portal({
                 </div>
                 <div className="dark-card">
                   <ul className="lines">
-                    {client.investment.retainer > 0 && (
+                    {client.investment.schedule?.length ? planStatus(client.investment, paid).rows.map((x) => (
+                      <li key={x.index}><span>{x.label}{x.due ? <span className="small" style={{ display: "block", opacity: 0.75 }}>{x.done ? "Paid" : `Due ${longDate(x.due)}`}</span> : x.done ? <span className="small" style={{ display: "block", opacity: 0.75 }}>Paid</span> : null}</span><strong style={x.done ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{money(x.amount)}</strong></li>
+                    )) : client.investment.retainer > 0 && (
                       <li><span>Retainer to begin</span><strong>{money(client.investment.retainer)}</strong></li>
                     )}
                     <li><span>Paid so far</span><strong>{money(paid)}</strong></li>
@@ -486,7 +505,7 @@ export default async function Portal({
         />}
 
         {/* BOOKS & TOOLS: books, interactive tools, digital products, workshops */}
-        {(
+        {!gated && (
           <section className="section" id="books-tools" style={{ paddingBottom: 24 }}>
             <div className="wrap">
               <details className="card" open={myGuides.length > 1 || usedTools > 0}>

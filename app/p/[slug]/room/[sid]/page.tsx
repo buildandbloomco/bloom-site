@@ -1,3 +1,4 @@
+import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import { notFound, redirect } from "next/navigation";
 import { currentClient, portalFallback } from "@/lib/auth";
@@ -13,6 +14,7 @@ export default async function ClientRoom({ params }: { params: Promise<{ slug: s
   const { slug, sid } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/room/${sid}`));
+  if (await portalGated(client)) redirect(`/p/${slug}`);
   const [plan, settings] = await Promise.all([getPlan(client.id), getSettings()]);
   const s = plan.sessions.find((x) => x.id === sid);
   if (!plan.enabled || !s) notFound();

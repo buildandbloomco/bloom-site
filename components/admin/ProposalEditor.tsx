@@ -1,5 +1,6 @@
 "use client";
 
+import ScheduleField from "./ScheduleField";
 import { useState } from "react";
 import { optionTotal, type Proposal, type ProposalOption } from "@/lib/proposal-def";
 import { money } from "@/lib/format";
@@ -137,6 +138,7 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
                 <label style={{ maxWidth: 220 }}>Retainer to begin <span className="hint">0 for none</span><input type="number" min={0} step="1" value={o.retainer || ""} placeholder="0" onChange={(e) => opt(o.id, { retainer: Number(e.target.value) })} /></label>
                 <div style={{ textAlign: "right" }}><span className="tiny muted">Option total</span><br /><strong style={{ fontSize: "1.5rem", color: "var(--rust)" }}>{money(total)}</strong>{o.retainer > total && <div className="error-text tiny">Retainer is more than the total</div>}</div>
               </div>
+              <ScheduleField key={`${o.id}-${locked}`} value={o.schedule} total={total} onChange={(s) => opt(o.id, { schedule: s, ...(s.length ? { retainer: s[0].amount } : {}) })} />
             </section>
           );
         })}

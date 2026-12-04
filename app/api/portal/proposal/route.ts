@@ -43,6 +43,9 @@ export async function POST(req: Request) {
   client.investment.total = optionTotal(o);
   // Event clients pay their full fee when they accept
   client.investment.retainer = zelleOnly ? 0 : Math.min(o.retainer, client.investment.total);
+  // A payment plan comes with the option they chose; its first payment is the retainer
+  client.investment.schedule = !zelleOnly && o.schedule?.length ? o.schedule.map((x) => ({ ...x })) : [];
+  if (client.investment.schedule.length) client.investment.retainer = Math.min(client.investment.schedule[0].amount, client.investment.total);
   if (client.status === "draft" || client.status === "consult" || client.status === "sent") client.status = "active";
   await saveClient(client);
   await syncAgreement(client);

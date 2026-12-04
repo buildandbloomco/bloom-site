@@ -1,3 +1,4 @@
+import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
@@ -15,6 +16,7 @@ export default async function MoneyPage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/money`));
+  if (await portalGated(client)) redirect(`/p/${slug}`);
   if (!(await getFin(client.id)).enabled) notFound();
   const settings = await getSettings();
   return (

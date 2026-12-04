@@ -1,3 +1,4 @@
+import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { redirect } from "next/navigation";
@@ -16,6 +17,7 @@ export default async function PlanPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/plan`));
+  if (await portalGated(client)) redirect(`/p/${slug}`);
   const [plan, settings, scores] = await Promise.all([getPlan(client.id), getSettings(), scorecardHistory(client.id)]);
   return (
     <>
