@@ -17,6 +17,8 @@ export default function DesignStudio({ initial, clientId }: { initial: EventPlan
   const [link, setLink] = useState("");
   const [caption, setCaption] = useState("");
   const [pct, setPct] = useState<number | null>(null);
+  const [batch, setBatch] = useState<{ at: number; of: number } | null>(null);
+  const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const first = useRef(true);
@@ -37,20 +39,29 @@ export default function DesignStudio({ initial, clientId }: { initial: EventPlan
   const setSw = (i: number, k: keyof Swatch, v: string) => setPalette((x) => x.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const toggle = (v: string) => save({ vibe: p.vibe.includes(v) ? p.vibe.filter((x) => x !== v) : [...p.vibe, v] });
 
-  async function addPicture(f: File) {
-    setMsg("");
-    try {
-      if (f.size > 20 * 1024 * 1024) throw new Error("That picture is over 20 MB. Please choose a smaller one.");
-      const check = await fetch("/api/portal/upload").then((r) => r.json()).catch(() => ({ ready: false }));
-      if (!check.ready) throw new Error(check.error || "Picture uploads are not turned on yet. Paste a link instead.");
-      setPct(0);
-      const safe = f.name.toLowerCase().replace(/[^a-z0-9.\-]+/g, "-").slice(-60);
-      const blob = await upload(`clients/${clientId}/inspiration-${safe}`, f, { access: "public", handleUploadUrl: "/api/portal/upload", onUploadProgress: (e) => setPct(Math.round(e.percentage)) });
-      await save({ inspiration: { url: blob.url, caption } }, "Added to your board");
-      setCaption("");
-    } catch (e) { setMsg((e as Error).message || "That did not upload."); }
-    setPct(null);
+  // Add one or many pictures. They upload one after another so none are lost.
+  async function addPictures(list: FileList | File[]) {
+    const files = [...list].filter((f) => /^image\/(png|jpeg|webp)$/.test(f.type)).slice(0, 30);
     if (file.current) file.current.value = "";
+    if (!files.length) { setMsg("Choose JPG, PNG, or WebP pictures."); return; }
+    setMsg("");
+    const check = await fetch("/api/portal/upload").then((r) => r.json()).catch(() => ({ ready: false }));
+    if (!check.ready) { setMsg(check.error || "Picture uploads are not turned on yet. Paste a link instead."); return; }
+    let added = 0; const skipped: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      setBatch({ at: i + 1, of: files.length }); setPct(0);
+      try {
+        if (f.size > 20 * 1024 * 1024) throw new Error("over 20 MB");
+        const safe = f.name.toLowerCase().replace(/[^a-z0-9.\-]+/g, "-").slice(-60);
+        const blob = await upload(`clients/${clientId}/inspiration-${safe}`, f, { access: "public", handleUploadUrl: "/api/portal/upload", onUploadProgress: (e) => setPct(Math.round(e.percentage)) });
+        const next = await suitePost({ inspiration: { url: blob.url, caption } });
+        setP(next); added++;
+      } catch (e) { skipped.push(`${f.name} (${(e as Error).message || "did not upload"})`); }
+    }
+    setPct(null); setBatch(null);
+    if (added) setCaption("");
+    setMsg(skipped.length ? `Added ${added} of ${files.length}. Not added: ${skipped.join(", ")}` : `Added ${added} picture${added === 1 ? "" : "s"} to your board`);
   }
 
   return (
@@ -80,12 +91,15 @@ export default function DesignStudio({ initial, clientId }: { initial: EventPlan
       </section>
 
       <section>
-        <div className="st-head left"><span className="st-eyebrow">Inspiration</span><h2>Your board</h2><p>Add pictures you love, or paste links from Pinterest, TikTok, Instagram, or a shop. Tell us what caught your eye.</p></div>
-        <div className="st-card stack" style={{ gap: 14, marginBottom: 26 }}>
+        <div className="st-head left"><span className="st-eyebrow">Inspiration</span><h2>Your board</h2><p>Add pictures you love (choose several at once, or drag them in), or paste links from Pinterest, TikTok, Instagram, or a shop. Tell us what caught your eye.</p></div>
+        <div className={`st-card stack${over ? " st-drop" : ""}`} style={{ gap: 14, marginBottom: 26 }}
+          onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); if (pct === null && e.dataTransfer.files.length) addPictures(e.dataTransfer.files); }}>
           <label className="st-field">What you love about it <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 400 }}>(optional)</span><input type="text" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="The cascading greenery, the leopard linen" /></label>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
-            <button type="button" className="st-btn solid sm" disabled={pct !== null} onClick={() => file.current?.click()}>{pct !== null ? `Uploading ${pct}%` : "Upload a picture"}</button>
-            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Choose a picture" onChange={(e) => e.target.files?.[0] && addPicture(e.target.files[0])} />
+            <button type="button" className="st-btn solid sm" disabled={pct !== null} onClick={() => file.current?.click()}>{pct !== null ? (batch && batch.of > 1 ? `Uploading ${batch.at} of ${batch.of} · ${pct}%` : `Uploading ${pct}%`) : "Upload pictures"}</button>
+            <input ref={file} type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Choose pictures" onChange={(e) => e.target.files?.length && addPictures(e.target.files)} />
             <span className="st-muted small">or</span>
             <input className="st-input" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link https://" style={{ flex: "1 1 260px", padding: "10px 14px" }} aria-label="Inspiration link" />
             <button type="button" className="st-btn sm" disabled={!link.trim()} onClick={async () => { if (await save({ inspiration: { url: link.trim(), caption } }, "Added to your board")) { setLink(""); setCaption(""); } }}>Add link</button>

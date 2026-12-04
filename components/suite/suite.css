@@ -255,3 +255,20 @@
 .st-locked { text-align: center; padding: 120px 20px; }
 .st-locked .st-display { font-size: clamp(2rem, 5vw, 3rem); display: block; margin: 14px 0; }
 @media (max-width: 720px) { .st-brand span { display: none; } }
+
+/* Design Studio backdrop: washes in the couple's colors and fine botanical line work */
+.st-bloom { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.st-bloom .wash { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.2; animation: st-drift 28s ease-in-out infinite alternate; }
+.st-bloom .w1 { width: 46vw; height: 46vw; left: -14vw; top: 4vh; background: var(--b1); }
+.st-bloom .w2 { width: 38vw; height: 38vw; right: -10vw; top: 18vh; background: var(--b2); animation-delay: -7s; }
+.st-bloom .w3 { width: 42vw; height: 42vw; left: 18vw; bottom: -18vw; background: var(--b3); animation-delay: -14s; }
+.st-bloom .w4 { width: 30vw; height: 30vw; right: 6vw; bottom: -6vw; background: var(--b4); animation-delay: -21s; }
+.st-bloom .sprig { position: absolute; color: var(--st-gold); opacity: 0.28; width: clamp(150px, 18vw, 260px); height: auto; }
+.st-bloom .s1 { left: -30px; bottom: -40px; transform: rotate(8deg); }
+.st-bloom .s2 { right: -24px; top: 90px; transform: scaleX(-1) rotate(10deg); }
+.st-bloom .s3 { right: 18%; bottom: -120px; transform: rotate(-12deg) scale(0.7); opacity: 0.18; }
+@keyframes st-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(3vw, -2vh) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .st-bloom .wash { animation: none; } }
+@media (max-width: 700px) { .st-bloom .s3 { display: none; } .st-bloom .sprig { opacity: 0.2; } }
+.st-section.has-bloom { position: relative; z-index: 1; background: transparent; }
+.st-drop { outline: 2px dashed var(--st-gold); outline-offset: 6px; }

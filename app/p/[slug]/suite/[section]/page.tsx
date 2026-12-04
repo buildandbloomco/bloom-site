@@ -12,6 +12,7 @@ import { longDate, nowET } from "@/lib/booking";
 import { money, shortDate } from "@/lib/format";
 import SuiteTop from "@/components/suite/SuiteTop";
 import DesignStudio from "@/components/suite/DesignStudio";
+import BloomBackdrop from "@/components/suite/BloomBackdrop";
 import MockupGallery from "@/components/suite/MockupGallery";
 import VendorsView from "@/components/suite/VendorsView";
 import ChecklistView from "@/components/suite/ChecklistView";
@@ -50,7 +51,8 @@ export default async function SuiteSection({ params }: { params: Promise<{ slug:
           <Link className="st-btn" href={`/p/${slug}`}>Back to your suite</Link>
         </div>
       ) : (
-        <main className="st-section">
+        <main className={`st-section${section === "design" ? " has-bloom" : ""}`}>
+          {section === "design" && <BloomBackdrop palette={plan.palette} />}
           <div className="st-wrap">
             <div className="st-head">
               <span className="st-eyebrow">{n >= 0 ? `${String(n + 1).padStart(2, "0")} · ` : ""}{head.eyebrow}</span>

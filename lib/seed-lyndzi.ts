@@ -80,6 +80,7 @@ export function seedLyndziNoah() {
     running = (async () => {
       await seedOnce();
       await updateFromHerAnswers();
+      await fixCaptions();
     })().catch((e) => { running = null; throw e; });
   }
   return running;
@@ -251,8 +252,8 @@ async function updateFromHerAnswers() {
     notes: "A funky, colorful, elevated spring garden party with a retro cocktail lounge feel. Artistic, daring, and fashion-forward.\n\nThe guest path: the ceremony is at the front of the property. Guests then move through the house, where the games, guest book, and other activities are, and out to the atrium behind the house for cocktail hour. Every space should have its own personality while still feeling like one design.\n\nThe main palette is petal pink, electric chartreuse, deep plum, tomato red (#f2003c, a vivid red with a slight cool, pink leaning), tangerine, and marigold.\n\nPersonal florals (bouquets, boutonnieres, and flower girl pieces) should complement the decor. Open to handling them together with the overall floral design.",
   };
   const inspo: [string, string][] = [
-    ["https://www.tiktok.com/t/ZPNVWTfHP/", "How the accent colors (powder blue, ivory, chocolate brown) should feel: small and intentional"],
-    ["https://www.tiktok.com/t/ZPNVWqm7S/", "The tomato red she is looking for"],
+    ["https://www.tiktok.com/t/ZPNVWTfHP/", "Powder blue, ivory, and chocolate brown as small, intentional accents"],
+    ["https://www.tiktok.com/t/ZPNVWqm7S/", "The tomato red you are looking for"],
     ["https://www.tiktok.com/t/ZPNVWa7pr/", "Same wedding, more of the color details"],
     ["https://www.tiktok.com/t/ZPNVWHTtC/", "Cake inspiration"],
   ];
@@ -344,4 +345,21 @@ async function updateFromHerAnswers() {
   ];
   await saveClient(client);
   await kv().set(FLAG2, true);
+}
+
+/** One-time: the inspiration captions speak to her, not about her */
+async function fixCaptions() {
+  const FLAG3 = "bb:mig:lyndzi-noah3";
+  if (await kv().get(FLAG3)) return;
+  const found = (await listClients()).find((c) => /lyndzi/i.test(c.name));
+  if (!found) return;
+  const p = await getEventPlan(found.id);
+  const fix: Record<string, string> = {
+    "The tomato red she is looking for": "The tomato red you are looking for",
+    "How the accent colors (powder blue, ivory, chocolate brown) should feel: small and intentional": "Powder blue, ivory, and chocolate brown as small, intentional accents",
+  };
+  let changed = false;
+  for (const i of p.inspiration) if (fix[i.caption]) { i.caption = fix[i.caption]; changed = true; }
+  if (changed) await saveEventPlan(found.id, p);
+  await kv().set(FLAG3, true);
 }

@@ -458,7 +458,7 @@ function Design({ p, send, folder }: { p: EventPlan; send: Send; folder: string 
         {p.inspiration.length === 0 && <p className="small muted" style={{ margin: 0 }}>Nothing pinned yet.</p>}
         <div className="grid-2" style={{ gap: 14, alignItems: "end" }}>
           <label>Caption <span className="hint">optional</span><input type="text" value={cap} onChange={(e) => setCap(e.target.value)} /></label>
-          <Uploader accept="image/png,image/jpeg,image/webp" folder={folder} label="Upload a picture" onDone={async (url) => { if (await send({ inspiration: { url, caption: cap } }, "Pinned.")) setCap(""); }} />
+          <Uploader multiple accept="image/png,image/jpeg,image/webp" folder={folder} label="Upload pictures" onDone={async (url) => { if (await send({ inspiration: { url, caption: cap } }, "Pinned.")) setCap(""); }} />
         </div>
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="Or paste a Pinterest, TikTok, or shop link https://" aria-label="Inspiration link" />
