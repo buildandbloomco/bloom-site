@@ -239,7 +239,7 @@ export default async function Portal({
           <section className="section" style={{ paddingTop: 0, paddingBottom: 0 }}>
             <div className="wrap"><div className="card" style={{ textAlign: "center" }}>
               <strong>The rest of your portal opens once your proposal is accepted and your retainer is paid.</strong>
-              <p className="small muted" style={{ margin: "6px 0 0" }}>Your sessions, tools, and resources will all be here.</p>
+              <p className="small muted" style={{ margin: "6px 0 0" }}>Your sessions and project space will all be here. Your free books and tools are open now, just below.</p>
             </div></div>
           </section>
         )}
@@ -505,7 +505,7 @@ export default async function Portal({
         />}
 
         {/* BOOKS & TOOLS: books, interactive tools, digital products, workshops */}
-        {!gated && (
+        {(
           <section className="section" id="books-tools" style={{ paddingBottom: 24 }}>
             <div className="wrap">
               <details className="card" open={myGuides.length > 1 || usedTools > 0}>

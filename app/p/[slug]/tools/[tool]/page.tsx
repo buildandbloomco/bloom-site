@@ -1,4 +1,3 @@
-import { portalGated } from "@/lib/gate";
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import "@/components/event/event.css";
@@ -24,7 +23,6 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const { slug, tool: id } = await params;
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/tools/${id}`));
-  if (await portalGated(client)) redirect(`/p/${slug}`);
   const tool = getTool(id);
   if (!tool) notFound();
   const [settings, rec] = await Promise.all([getSettings(), getToolRecord(client.id, tool.id)]);
