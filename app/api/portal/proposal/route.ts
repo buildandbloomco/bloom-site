@@ -41,7 +41,8 @@ export async function POST(req: Request) {
   client.package.customItems = o.customItems.map((i) => ({ ...i }));
   client.investment.lineItems = o.lineItems.map((l) => ({ ...l }));
   client.investment.total = optionTotal(o);
-  client.investment.retainer = Math.min(o.retainer, client.investment.total);
+  // Event clients pay their full fee when they accept
+  client.investment.retainer = zelleOnly ? 0 : Math.min(o.retainer, client.investment.total);
   if (client.status === "draft" || client.status === "consult" || client.status === "sent") client.status = "active";
   await saveClient(client);
   await syncAgreement(client);

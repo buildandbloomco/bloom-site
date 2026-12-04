@@ -120,7 +120,7 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
       balanceDue = `no later than ${longDate(due.toISOString().slice(0, 10))}, 30 days before the Event`;
     }
     const payment = settings.zelle ? `Send Zelle payments to ${settings.zelle}${settings.zelleName ? ` (${settings.zelleName})` : ""}, with your name in the memo.` : "We will share our Zelle details in your client portal.";
-    const inFull = !(client.investment.retainer > 0 && client.investment.retainer < client.investment.total);
+    const inFull = true; // event clients pay their full fee when they sign
     const paymentTerms = inFull
       ? "Your fee is due in full now, when you sign this Agreement. Your payment reserves your date and lets us begin designing and purchasing right away."
       : `Your retainer reserves your date and begins the design work. The retainer is non-refundable, because we turn away other work to hold your date. The remaining balance is due ${balanceDue}, so that decor can be ordered, received, and prepared in time.`;
@@ -131,8 +131,7 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
   }
   if (event && inv.total > 0 && client.billing !== "none") {
     const lines = inv.lineItems.length > 1 ? inv.lineItems.map((l) => `- ${l.label}: ${l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)}`).join("\n") + "\n\n" : "";
-    const rest = Math.max(0, inv.total - inv.retainer);
-    fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 && rest > 0 ? ` A retainer of ${money(inv.retainer)} is due to reserve your date, and the remaining ${money(rest)} is due as set out below.` : " The full fee is due now, as set out below."}`;
+    fees = `${lines}The total fee for these services is ${money(inv.total)}.${" The full fee is due now, as set out below."}`;
   }
   const template = isEvent ? (conf.eventTemplate?.trim() || EVENT_TEMPLATE) : conf.template;
   const body = buildContract(template, { brand: settings.brandName, client: client.name, date, state: conf.state, scope: [...scope, ...extras], fees, serviceIds: client.package.serviceIds, hasPlan: !!plan.enabled, event });

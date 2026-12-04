@@ -40,11 +40,12 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
       {zelle && (
         <div className="stack" style={{ gap: 8, background: "var(--cream, #f6f0e6)", padding: "16px 18px", borderRadius: 10 }}>
           <strong>How payment works</strong>
-          <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}</> : ""}.{chosen && chosen.retainer > 0 && chosen.retainer < chosen.total ? <> Your <strong>${chosen.retainer.toLocaleString("en-US")}</strong> retainer reserves your date, and the remaining <strong>${(chosen.total - chosen.retainer).toLocaleString("en-US")}</strong> is due {zelle.balanceDue}.</> : <> The full <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due now, when you accept and sign, and it reserves your date.</>}</span>
-          <span className="small muted">Why Zelle? It has no processing fees, so every dollar goes toward your design budget instead of card fees.</span>
+          <span className="small">Your fee of <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due in full now, when you accept and sign your agreement. Your payment reserves your date and lets us begin designing and purchasing right away.</span>
+          <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}, with your name in the memo</> : ""}. We use Zelle so that every dollar goes toward your event and design budget instead of card processing fees.</span>
+          <span className="small muted">If you cancel, the design, sourcing, and project management fee is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. The rest of what you paid is refunded. If you cancel within 30 days of the event, the full fee is due. Your agreement has the full terms.</span>
           <label className="row" style={{ gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" checked={payAgree} onChange={(e) => setPayAgree(e.target.checked)} style={{ width: "auto", marginTop: 4 }} />
-            <span>{chosen && chosen.retainer > 0 && chosen.retainer < chosen.total ? "I agree to make my payments by Zelle, starting with the retainer to reserve my date." : `I agree to pay the full $${(chosen?.total ?? 0).toLocaleString("en-US")} by Zelle now.`}</span>
+            <span>I agree to pay the full ${(chosen?.total ?? 0).toLocaleString("en-US")} by Zelle now.</span>
           </label>
         </div>
       )}

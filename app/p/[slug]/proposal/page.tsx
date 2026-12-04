@@ -98,7 +98,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
                   {many && (o.badge || o.recommended) && <span className={`tag ${o.recommended ? "gold" : ""}`} style={{ alignSelf: "flex-start" }}>{o.badge || "Recommended"}</span>}
                   {many && <h3 style={{ margin: 0 }}>{o.name}</h3>}
                   {o.summary && <p className="muted" style={{ margin: 0 }}>{o.summary}</p>}
-                  {!noPay && <div><span className="big-number" style={{ fontSize: "2.1rem", color: "var(--rust)" }}>{money(total)}</span>{o.retainer > 0 && <div className="small muted">{money(o.retainer)} retainer to begin</div>}</div>}
+                  {!noPay && <div><span className="big-number" style={{ fontSize: "2.1rem", color: "var(--rust)" }}>{money(total)}</span>{zelleInfo ? <div className="small muted">Due in full when you accept</div> : o.retainer > 0 && <div className="small muted">{money(o.retainer)} retainer to begin</div>}</div>}
                   <div className="stack" style={{ gap: 4 }}>
                     <span className="tiny muted" style={{ textTransform: "uppercase", letterSpacing: ".12em", fontWeight: 600 }}>What is included</span>
                     <ul className="prop-list">
