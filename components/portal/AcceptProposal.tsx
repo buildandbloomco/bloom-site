@@ -40,11 +40,11 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
       {zelle && (
         <div className="stack" style={{ gap: 8, background: "var(--cream, #f6f0e6)", padding: "16px 18px", borderRadius: 10 }}>
           <strong>How payment works</strong>
-          <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}</> : ""}.{chosen && chosen.retainer > 0 ? <> Your <strong>${chosen.retainer.toLocaleString("en-US")}</strong> retainer reserves your date, and the remaining <strong>${(chosen.total - chosen.retainer).toLocaleString("en-US")}</strong> is due {zelle.balanceDue}.</> : <> Payment is due {zelle.balanceDue}.</>}</span>
+          <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}</> : ""}.{chosen && chosen.retainer > 0 && chosen.retainer < chosen.total ? <> Your <strong>${chosen.retainer.toLocaleString("en-US")}</strong> retainer reserves your date, and the remaining <strong>${(chosen.total - chosen.retainer).toLocaleString("en-US")}</strong> is due {zelle.balanceDue}.</> : <> The full <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due now, when you accept and sign, and it reserves your date.</>}</span>
           <span className="small muted">Why Zelle? It has no processing fees, so every dollar goes toward your design budget instead of card fees.</span>
           <label className="row" style={{ gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" checked={payAgree} onChange={(e) => setPayAgree(e.target.checked)} style={{ width: "auto", marginTop: 4 }} />
-            <span>I agree to make my payments by Zelle{chosen && chosen.retainer > 0 ? ", starting with the retainer to reserve my date" : ""}.</span>
+            <span>{chosen && chosen.retainer > 0 && chosen.retainer < chosen.total ? "I agree to make my payments by Zelle, starting with the retainer to reserve my date." : `I agree to pay the full $${(chosen?.total ?? 0).toLocaleString("en-US")} by Zelle now.`}</span>
           </label>
         </div>
       )}
@@ -60,7 +60,7 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
         <button className="btn btn-primary" disabled={busy || !agree || (!!zelle && !payAgree) || !name.trim() || !chosen}>{busy ? "Saving..." : "Accept proposal"}</button>
         {msg && <span className="error-text" role="alert">{msg}</span>}
       </div>
-      <p className="tiny muted" style={{ margin: 0 }}>Questions first? Reply to our email or book a call from your portal. {zelle ? "Nothing is sent when you accept. Your agreement and the Zelle details come next." : "Nothing is charged when you accept."}</p>
+      <p className="tiny muted" style={{ margin: 0 }}>Questions first? Reply to our email or book a call from your portal. {zelle ? "Next, you will sign your agreement and send your Zelle payment from your portal." : "Nothing is charged when you accept."}</p>
     </form>
   );
 }

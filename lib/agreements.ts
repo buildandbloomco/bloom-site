@@ -107,7 +107,7 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
     fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due before work begins.` : ""} ${inv.retainer > 0 && inv.retainer < inv.total ? "The remaining balance is" : "Payment is"} due as shown in your client portal.`;
   } else fees = "Your fees are the amounts shown in the proposal in your client portal.";
   const date = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
-  let event: { what: string; balanceDue: string; payment: string } | undefined;
+  let event: { what: string; balanceDue: string; payment: string; paymentTerms: string; cancelTerms: string } | undefined;
   const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   if (isEvent) {
     const d = ev.details;
@@ -120,12 +120,19 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
       balanceDue = `no later than ${longDate(due.toISOString().slice(0, 10))}, 30 days before the Event`;
     }
     const payment = settings.zelle ? `Send Zelle payments to ${settings.zelle}${settings.zelleName ? ` (${settings.zelleName})` : ""}, with your name in the memo.` : "We will share our Zelle details in your client portal.";
-    event = { what, balanceDue, payment };
+    const inFull = !(client.investment.retainer > 0 && client.investment.retainer < client.investment.total);
+    const paymentTerms = inFull
+      ? "Your fee is due in full now, when you sign this Agreement. Your payment reserves your date and lets us begin designing and purchasing right away."
+      : `Your retainer reserves your date and begins the design work. The retainer is non-refundable, because we turn away other work to hold your date. The remaining balance is due ${balanceDue}, so that decor can be ordered, received, and prepared in time.`;
+    const cancelTerms = inFull
+      ? "If you cancel, the design, sourcing, and project management fee is non-refundable, because we turn away other work to hold your date, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. The rest of what you paid is refunded."
+      : "If you cancel, the retainer is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep.";
+    event = { what, balanceDue, payment, paymentTerms, cancelTerms };
   }
   if (event && inv.total > 0 && client.billing !== "none") {
     const lines = inv.lineItems.length > 1 ? inv.lineItems.map((l) => `- ${l.label}: ${l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)}`).join("\n") + "\n\n" : "";
     const rest = Math.max(0, inv.total - inv.retainer);
-    fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due to reserve your date${rest > 0 ? `, and the remaining ${money(rest)} is due as set out below` : ""}.` : " Payment is due as set out below."}`;
+    fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 && rest > 0 ? ` A retainer of ${money(inv.retainer)} is due to reserve your date, and the remaining ${money(rest)} is due as set out below.` : " The full fee is due now, as set out below."}`;
   }
   const template = isEvent ? (conf.eventTemplate?.trim() || EVENT_TEMPLATE) : conf.template;
   const body = buildContract(template, { brand: settings.brandName, client: client.name, date, state: conf.state, scope: [...scope, ...extras], fees, serviceIds: client.package.serviceIds, hasPlan: !!plan.enabled, event });

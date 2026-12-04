@@ -81,6 +81,7 @@ export function seedLyndziNoah() {
       await seedOnce();
       await updateFromHerAnswers();
       await fixCaptions();
+      await payInFull();
     })().catch((e) => { running = null; throw e; });
   }
   return running;
@@ -362,4 +363,24 @@ async function fixCaptions() {
   for (const i of p.inspiration) if (fix[i.caption]) { i.caption = fix[i.caption]; changed = true; }
   if (changed) await saveEventPlan(found.id, p);
   await kv().set(FLAG3, true);
+}
+
+/** One-time: Lyndzi pays her package in full when she accepts, not a retainer and a balance */
+async function payInFull() {
+  const FLAG4 = "bb:mig:lyndzi-noah4";
+  if (await kv().get(FLAG4)) return;
+  const found = (await listClients()).find((c) => /lyndzi/i.test(c.name));
+  if (!found) return;
+  const prop = await getProposal(found.id);
+  if (prop && prop.status !== "accepted") {
+    for (const o of prop.options) o.retainer = 0;
+    await saveProposal(found.id, prop);
+  }
+  const client = await getClient(found.id);
+  if (client && prop?.status !== "accepted") {
+    client.investment.retainer = 0;
+    client.nextSteps = client.nextSteps.map((s) => (/retainer/i.test(s) ? "Sign your agreement and send your payment by Zelle to reserve your date" : s));
+    await saveClient(client);
+  }
+  await kv().set(FLAG4, true);
 }

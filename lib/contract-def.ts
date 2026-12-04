@@ -28,6 +28,8 @@ export const EVENT_PLACEHOLDERS: [string, string][] = [
   ["{{EVENT}}", "The event, e.g. \"your wedding on April 5, 2027 at The Moon on Ponce\""],
   ["{{BALANCE_DUE}}", "When the balance is due: 30 days before the event, with the date"],
   ["{{PAYMENT}}", "Where they send Zelle payments"],
+  ["{{PAYMENT_TERMS}}", "When payment is due: in full now, or a retainer now and the balance 30 days out"],
+  ["{{CANCEL_TERMS}}", "What is kept if they cancel, to match how they paid"],
 ];
 
 /** Lines that start with "# " are section headings. They are numbered automatically, and a section with nothing in it is left out. */
@@ -102,7 +104,7 @@ Anything not listed here is outside this Agreement. Unless your proposal says ot
 
 All payments are made by Zelle. {{PAYMENT}} We use Zelle so that every dollar goes toward your event and design budget instead of card processing fees. A payment counts as received once it arrives and we confirm it in your client portal.
 
-Your retainer reserves your date and begins the design work. The retainer is non-refundable, because we turn away other work to hold your date. The remaining balance is due {{BALANCE_DUE}}, so that decor can be ordered, received, and prepared in time. If a payment is late, we may pause purchasing and preparation until it is received, and we are not responsible for items that become unavailable or more expensive during that time.
+{{PAYMENT_TERMS}} If a payment is late, we may pause purchasing and preparation until it is received, and we are not responsible for items that become unavailable or more expensive during that time.
 
 # Your decor budget and contingency
 Your decor budget is part of your fee. We use it to purchase or rent the decor for your Event, and you can see every purchase and what remains in your client portal. We will not spend past your decor budget without your written approval. If you add items, request changes after approval, or prices change, we will tell you the cost first, and you may approve the added cost or choose to adjust the plan.
@@ -154,7 +156,7 @@ So we can deliver your Event, you agree to:
 Delays in these may limit what we can deliver.
 
 # Cancellation and changes of date
-If you cancel, the retainer is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. If you cancel within 30 days of the Event, the full fee is due. To move your Event to a new date, let us know in writing as soon as possible. We will move your services to the new date once if we are available, and purchases already made carry over. If we are not available on the new date, it is treated as a cancellation.
+{{CANCEL_TERMS}} If you cancel within 30 days of the Event, the full fee is due. To move your Event to a new date, let us know in writing as soon as possible. We will move your services to the new date once if we are available, and purchases already made carry over. If we are not available on the new date, it is treated as a cancellation.
 
 If we must cancel because of an emergency or something outside our control, we will refund what you have paid us for services not yet delivered, minus amounts already spent on decor that is yours to keep, and we will help you find a replacement. Beyond that refund, we are not liable for the cancellation.
 
@@ -195,13 +197,13 @@ export const SERVICE_TERMS: { id: string; match: (ids: string[], hasPlan: boolea
     text: "Systems builds. Your site or system is built on accounts in your name, so you own it. You pay third-party costs directly to those providers, including hosting, your AI assistant subscription, your domain, and payment processing. We use AI-assisted tools in our build process, and we review and test the work before it reaches you. Two rounds of revisions are included. We will fix defects in what we built at no charge if you report them within 30 days of launch. Later changes are covered by a care plan or quoted separately. Third-party services can change or go down in ways we do not control. You are responsible for the content you provide and for making sure your site meets the legal requirements for your business, such as privacy notices. The system is not designed to store protected health information unless we agree to that in writing." },
 ];
 
-export interface ContractInput { brand: string; client: string; date: string; state: string; scope: string[]; fees: string; serviceIds: string[]; hasPlan: boolean; event?: { what: string; balanceDue: string; payment: string } }
+export interface ContractInput { brand: string; client: string; date: string; state: string; scope: string[]; fees: string; serviceIds: string[]; hasPlan: boolean; event?: { what: string; balanceDue: string; payment: string; paymentTerms: string; cancelTerms: string } }
 
 export function buildContract(template: string, x: ContractInput): string {
   // The event template covers events and decor in full, so those short terms are left out of it
   const terms = SERVICE_TERMS.filter((t) => t.match(x.serviceIds, x.hasPlan) && !(x.event && (t.id === "events" || t.id === "decor"))).map((t) => t.text).join("\n\n");
   const fill = (s: string) => s
-    .replaceAll("{{EVENT}}", x.event?.what ?? "your event").replaceAll("{{BALANCE_DUE}}", x.event?.balanceDue ?? "no later than 30 days before the event").replaceAll("{{PAYMENT}}", x.event?.payment ?? "")
+    .replaceAll("{{EVENT}}", x.event?.what ?? "your event").replaceAll("{{BALANCE_DUE}}", x.event?.balanceDue ?? "no later than 30 days before the event").replaceAll("{{PAYMENT_TERMS}}", x.event?.paymentTerms ?? "").replaceAll("{{CANCEL_TERMS}}", x.event?.cancelTerms ?? "").replaceAll("{{PAYMENT}}", x.event?.payment ?? "")
     .replaceAll("{{BRAND}}", x.brand).replaceAll("{{CLIENT}}", x.client).replaceAll("{{DATE}}", x.date).replaceAll("{{STATE}}", x.state || "Georgia")
     .replaceAll("{{SCOPE}}", x.scope.map((s) => `- ${s}`).join("\n")).replaceAll("{{FEES}}", x.fees).replaceAll("{{SERVICE_TERMS}}", terms);
   const [intro, ...sections] = (template.trim() || DEFAULT_TEMPLATE).split(/^# /m);
