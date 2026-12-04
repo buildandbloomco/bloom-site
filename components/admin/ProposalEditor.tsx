@@ -13,6 +13,8 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [pv, setPv] = useState<{ subject: string; to: string[]; html: string; from: string; note: string; extra: string; err: string } | null>(null);
+  const [mailBusy, setMailBusy] = useState("");
   const locked = p.status === "accepted";
   const expired = p.status === "sent" && !!p.expires && today > p.expires;
 
@@ -29,6 +31,21 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
   const save = (send?: boolean) => call({ action: "save", intro: p.intro, expires: p.expires, options: p.options, send }, send === true ? "Sent. It is now at the top of their portal." : send === false ? "Pulled back to a draft. They can no longer see it." : "Saved.");
   const accepted = p.options.find((o) => o.id === p.acceptedOptionId);
 
+  // Email the proposal: preview first, nothing sends until you press Send
+  async function mail(preview: boolean, keep = pv) {
+    setMailBusy(preview ? "pv" : "send");
+    const res = await fetch(`/api/admin/clients/${clientId}/proposal/email`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ preview, note: keep?.note ?? "", extra: keep?.extra ?? "", subject: preview ? "" : keep?.subject ?? "" }) });
+    const j = await res.json().catch(() => ({}));
+    setMailBusy("");
+    if (!res.ok) { if (keep) setPv({ ...keep, err: j.error || "Something went wrong." }); else setMsg(j.error || "Something went wrong."); return; }
+    if (preview) setPv({ subject: keep?.subject || j.subject, to: j.to, html: j.html, from: j.from, note: keep?.note ?? "", extra: keep?.extra ?? "", err: "" });
+    else { setP(j); setPv(null); setMsg(`Emailed to ${j.emailedTo}.`); }
+  }
+  async function sendAndMail() {
+    await save(true);
+    await mail(true, null);
+  }
+
   return (
     <div className="stack" style={{ gap: 18 }}>
       <section className="panel" style={{ borderTopColor: locked ? "var(--ok)" : p.status === "sent" ? (expired ? "var(--rust)" : "var(--gold)") : undefined }}>
@@ -37,11 +54,12 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
             <h3 style={{ margin: 0 }}>{locked ? "Accepted" : expired ? "Expired" : p.status === "sent" ? "Sent, waiting for their answer" : "Draft"}</h3>
             <span className="small muted">
               {locked ? `${p.acceptedName}${p.acceptedTitle ? `, ${p.acceptedTitle}` : ""} accepted "${accepted?.name ?? "an option"}" on ${when(p.acceptedAt)}. It is now their package and investment.`
-                : p.status === "sent" ? `Sent ${when(p.sentAt)}. ${p.viewedAt ? `They opened it ${when(p.viewedAt)}.` : "They have not opened it yet."}${expired ? " The deadline has passed, so they can no longer accept. Change the date and save to reopen it." : ""}`
+                : p.status === "sent" ? `Sent ${when(p.sentAt)}.${p.emailedAt ? ` Emailed ${when(p.emailedAt)}.` : " Not emailed yet."} ${p.viewedAt ? `They opened it ${when(p.viewedAt)}.` : "They have not opened it yet."}${expired ? " The deadline has passed, so they can no longer accept. Change the date and save to reopen it." : ""}`
                 : "The client cannot see this yet."}
             </span>
           </div>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {p.status === "sent" && !expired && <button type="button" className="btn btn-sm btn-primary" disabled={busy || !!mailBusy || dirty} title={dirty ? "Save your changes first" : undefined} onClick={() => mail(true, null)}>{mailBusy === "pv" ? "Opening..." : p.emailedAt ? "Email it again" : "Email proposal"}</button>}
             {p.status !== "draft" && <a className="btn btn-sm btn-ghost" href={`/api/admin/clients/${clientId}/preview?to=/p/${slug}/proposal`} target="_blank" rel="noreferrer">See what they see &#8599;</a>}
             {locked && <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => confirm("Reopen this proposal as a draft? Their acceptance will be cleared and they will need to accept the new version. Their current package stays as it is until then.") && call({ action: "reopen" }, "Reopened as a draft.")}>Revise</button>}
           </div>
@@ -135,9 +153,31 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
         <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save()}>Save{dirty ? " changes" : ""}</button>
           {p.status === "draft"
-            ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => save(true)}>Save and send to their portal</button>
+            ? <><button type="button" className="btn btn-primary" disabled={busy || !!mailBusy} onClick={sendAndMail}>Send to their portal and email it</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save(true)}>Send to their portal only</button></>
             : <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save(false)}>Pull back to draft</button>}
           {p.status === "sent" && dirty && <span className="small muted">Saving updates what they see right away.</span>}
+        </div>
+      )}
+      {pv && (
+        <div role="dialog" aria-modal="true" aria-label="Email the proposal" onClick={(e) => { if (e.target === e.currentTarget && mailBusy !== "send") setPv(null); }}
+          style={{ position: "fixed", inset: 0, background: "rgba(20,24,20,.55)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div className="panel stack" style={{ gap: 12, width: "min(760px, 100%)", maxHeight: "94vh", overflow: "auto", background: "var(--paper, #fffdf8)" }}>
+            <div className="row between" style={{ gap: 8 }}><h3 style={{ margin: 0 }}>Email the proposal</h3><button type="button" className="linkbtn" disabled={mailBusy === "send"} onClick={() => setPv(null)}>Close</button></div>
+            <div className="small stack" style={{ gap: 4, borderBottom: "1px solid var(--line)", paddingBottom: 10 }}>
+              <span><strong>To:</strong> {pv.to.length ? pv.to.join(", ") : <span className="error-text">No email on their client page yet. Add one below.</span>}</span>
+              <span><strong>From:</strong> {pv.from}</span>
+              <label className="small" style={{ fontWeight: 400 }}><strong>Subject</strong> <span className="hint">Edit it if you like</span><input type="text" maxLength={200} value={pv.subject} onChange={(e) => setPv({ ...pv, subject: e.target.value })} /></label>
+            </div>
+            <iframe title="Email preview" srcDoc={pv.html} style={{ width: "100%", height: 460, border: "1px solid var(--line)", borderRadius: 8, background: "#fff" }} />
+            <label>Your message <span className="hint">Optional. Replaces the opening line.</span><textarea rows={3} value={pv.note} onChange={(e) => setPv({ ...pv, note: e.target.value })} placeholder="Thank you for sharing your vision with me. Your proposal is ready, and Core is set up just as we talked about." /></label>
+            <label>Also send to <span className="hint">Separate addresses with commas</span><input type="text" placeholder="name@example.com" value={pv.extra} onChange={(e) => setPv({ ...pv, extra: e.target.value })} /></label>
+            {pv.err && <p className="error-text" style={{ margin: 0 }}>{pv.err}</p>}
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-primary" disabled={!!mailBusy} onClick={() => (pv.to.length || pv.extra.trim() ? mail(false, pv) : setPv({ ...pv, err: "Add at least one email address." }))}>{mailBusy === "send" ? "Sending..." : "Send email"}</button>
+              <button type="button" className="btn" disabled={!!mailBusy} onClick={() => mail(true, pv)}>{mailBusy === "pv" ? "Updating..." : "Update preview"}</button>
+              <button type="button" className="linkbtn" disabled={mailBusy === "send"} onClick={() => setPv(null)}>Cancel</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
