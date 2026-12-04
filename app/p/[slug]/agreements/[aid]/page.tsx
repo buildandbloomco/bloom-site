@@ -1,7 +1,7 @@
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
-import { currentClient, isAdmin } from "@/lib/auth";
+import { currentClient, isAdmin, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { fingerprint, listAgreements } from "@/lib/agreements";
 import PortalTop from "@/components/portal/PortalTop";
@@ -17,7 +17,7 @@ export const metadata = { title: "Agreement", robots: { index: false, follow: fa
 export default async function AgreementPage({ params }: { params: Promise<{ slug: string; aid: string }> }) {
   const { slug, aid } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/agreements/${aid}`));
   const a = (await listAgreements(client.id)).find((x) => x.id === aid && x.status !== "draft");
   if (!a) notFound();
   const settings = await getSettings();

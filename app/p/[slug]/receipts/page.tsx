@@ -1,7 +1,7 @@
 import "@/components/receipt.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { receiptNumber } from "@/lib/receipts";
 import { money, shortDate } from "@/lib/format";
 
@@ -11,7 +11,7 @@ export const metadata = { title: "Your receipts", robots: { index: false, follow
 export default async function Receipts({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/receipts`));
   const list = [...client.payments].sort((a, b) => b.date.localeCompare(a.date));
   return (
     <div className="rc-page">

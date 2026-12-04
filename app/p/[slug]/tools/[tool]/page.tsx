@@ -4,7 +4,7 @@ import "@/components/event/event.css";
 import "@/components/tools/tools.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { nowET } from "@/lib/booking";
 import { getTool } from "@/lib/tools-def";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tool: str
 export default async function ToolPage({ params }: { params: Promise<{ slug: string; tool: string }> }) {
   const { slug, tool: id } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/tools/${id}`));
   const tool = getTool(id);
   if (!tool) notFound();
   const [settings, rec] = await Promise.all([getSettings(), getToolRecord(client.id, tool.id)]);

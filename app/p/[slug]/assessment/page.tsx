@@ -2,7 +2,7 @@ import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getCatalog, getSettings } from "@/lib/data";
 import { siteOrigin } from "@/lib/http";
 import { buildResults, getAssessment, getPlan, listResponses } from "@/lib/workspace";
@@ -19,7 +19,7 @@ export const metadata = { title: "Organizational Wellness Assessment", robots: {
 export default async function AssessmentPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/assessment`));
   const [a, settings, origin] = await Promise.all([getAssessment(client.id), getSettings(), siteOrigin()]);
   const head = (
     <div className="section-head" style={{ marginBottom: 0 }}>

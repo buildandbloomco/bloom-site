@@ -1,7 +1,7 @@
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { nowET } from "@/lib/booking";
 import { getFin } from "@/lib/finance";
@@ -14,7 +14,7 @@ export const metadata = { title: "Money", robots: { index: false, follow: false 
 export default async function MoneyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/money`));
   if (!(await getFin(client.id)).enabled) notFound();
   const settings = await getSettings();
   return (

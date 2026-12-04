@@ -1,7 +1,7 @@
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getCatalog, getSettings } from "@/lib/data";
 import { longDate } from "@/lib/booking";
 import { getBuild } from "@/lib/builds";
@@ -19,7 +19,7 @@ export const metadata = { title: "Your Build", robots: { index: false, follow: f
 export default async function BuildView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/build`));
   const b = await getBuild(client.id);
   if (!b.enabled) notFound();
   const [settings, catalog, files] = await Promise.all([getSettings(), getCatalog(), listFiles(client.id)]);

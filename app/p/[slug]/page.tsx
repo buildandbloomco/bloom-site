@@ -6,7 +6,7 @@ import { GUIDES } from "@/lib/guides";
 import { getAssessment, getPlan } from "@/lib/workspace";
 import { bookProps, fmtTime, longDate, nowET } from "@/lib/booking";
 import { redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { amountPaid, getCatalog, getClient, getSettings, toPublic } from "@/lib/data";
 import { money, shortDate } from "@/lib/format";
 import { outstanding } from "@/lib/pricing";
@@ -55,7 +55,7 @@ export default async function Portal({
   const sp = await searchParams;
   await migrateGuestPasses();
   let client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, ""));
 
   // Coming back from Stripe: confirm and record the payment right away (webhook also does this)
   let paidBanner = false;

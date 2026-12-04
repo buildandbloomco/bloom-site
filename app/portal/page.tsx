@@ -1,6 +1,6 @@
 import { bookProps } from "@/lib/booking";
 import { redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, isAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import GateForm from "@/components/GateForm";
 import Ribbon from "@/components/Ribbon";
@@ -10,7 +10,9 @@ export const metadata = { title: "Client Portal", robots: { index: false, follow
 
 export default async function Home() {
   const client = await currentClient();
-  if (client && client.status !== "archived") redirect(`/p/${client.slug}`);
+  // You (signed in to the admin) always get the code box, so a past preview never locks you into one client
+  const admin = await isAdmin();
+  if (client && client.status !== "archived" && !admin) redirect(`/p/${client.slug}`);
   const s = await getSettings();
 
   return (

@@ -1,7 +1,7 @@
 import "@/components/receipt.css";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { receiptFor } from "@/lib/receipts";
 import { money, shortDate } from "@/lib/format";
@@ -13,7 +13,7 @@ export const metadata = { title: "Receipt", robots: { index: false, follow: fals
 export default async function ReceiptPage({ params }: { params: Promise<{ slug: string; pid: string }> }) {
   const { slug, pid } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/receipts/${pid}`));
   const r = await receiptFor(client, pid);
   if (!r) notFound();
   const s = await getSettings();

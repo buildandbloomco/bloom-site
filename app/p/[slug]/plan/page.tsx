@@ -1,7 +1,7 @@
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { getPlan } from "@/lib/workspace";
 import PortalTop from "@/components/portal/PortalTop";
@@ -15,7 +15,7 @@ export const metadata = { title: "Your Strategy Plan", robots: { index: false, f
 export default async function PlanPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/plan`));
   const [plan, settings, scores] = await Promise.all([getPlan(client.id), getSettings(), scorecardHistory(client.id)]);
   return (
     <>

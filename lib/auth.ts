@@ -53,3 +53,16 @@ export async function endAdminSession() {
 export async function isAdmin(): Promise<boolean> {
   return verify((await cookies()).get(ADMIN_COOKIE)?.value) === "admin";
 }
+
+/**
+ * Where to send someone who opened a portal page that isn't theirs. When you are signed in to the admin,
+ * it opens that client's portal instead (so a past preview never gets in the way); everyone else goes to the code page.
+ */
+export async function portalFallback(slug: string, path = ""): Promise<string> {
+  if (await isAdmin()) {
+    const { getClientBySlug } = await import("./data");
+    const c = await getClientBySlug(slug);
+    if (c) return `/api/admin/clients/${c.id}/preview?to=${encodeURIComponent(`/p/${c.slug}${path}`)}`;
+  }
+  return "/portal";
+}

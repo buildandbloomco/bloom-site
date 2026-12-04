@@ -1,7 +1,7 @@
 import "@/components/portal-nav.css";
 import "@/components/portal/workspace.css";
 import { notFound, redirect } from "next/navigation";
-import { currentClient } from "@/lib/auth";
+import { currentClient, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { getReview, reviewData } from "@/lib/reviews";
 import PortalTop from "@/components/portal/PortalTop";
@@ -14,7 +14,7 @@ export const metadata = { title: "Progress Review", robots: { index: false, foll
 export default async function ClientReview({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const client = await currentClient();
-  if (!client || client.slug !== slug || client.status === "archived") redirect("/portal");
+  if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/review`));
   const r = await getReview(client.id);
   if (!r?.sharedAt) notFound();
   const [data, settings] = await Promise.all([reviewData(client.id, r.from, r.to), getSettings()]);
