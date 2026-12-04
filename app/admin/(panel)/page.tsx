@@ -1,3 +1,4 @@
+import { seedDrBen } from "@/lib/seed-drben";
 import Link from "next/link";
 import { amountPaid, getCatalog, listClients, totalCollected } from "@/lib/data";
 import { money, shortDate } from "@/lib/format";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 const STATUS_TAG: Record<string, string> = { draft: "", consult: "rust", sent: "gold", active: "green", completed: "green", archived: "" };
 
 export default async function AdminHome() {
+  await seedDrBen().catch(() => {});
   const [everyone, catalog, proposals] = await Promise.all([listClients(), getCatalog(), allProposals()]);
   // Event guests are leads until you make them an active client
   const clients = everyone.filter((c) => c.kind !== "guest");

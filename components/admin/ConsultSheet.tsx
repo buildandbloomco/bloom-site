@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Consult, ConsultAction, Service } from "@/lib/types";
-import { CONSULT_TYPES, FOCUS_AREAS, OWNER_LABEL, STAGES, TYPE_QUESTIONS } from "@/lib/consult";
+import { CONSULT_TYPES, FOCUS_AREAS, OWNER_LABEL, STAGES, TYPE_QUESTIONS, optionTotalFromSheet, parsePriceLines } from "@/lib/consult";
 import { money, shortDate } from "@/lib/format";
 import { buildQuote, priceFor, TIERS, tierLabel } from "@/lib/tier";
 
 const rid = () => Math.random().toString(36).slice(2, 10);
 
 const SECTIONS: [string, string][] = [
+  ["prep", "Your prep"],
   ["call", "Call details"],
   ["tier", "Client type"],
   ["about", "About them"],
@@ -18,6 +19,7 @@ const SECTIONS: [string, string][] = [
   ["logistics", "Budget & timing"],
   ["services", "Services & pricing"],
   ["price", "Starting price"],
+  ["options", "Proposal options"],
   ["deliverables", "Deliverables"],
   ["actions", "Action items"],
   ["notes", "Notes"],
@@ -39,6 +41,8 @@ export default function ConsultSheet({
   const [status, setStatus] = useState<"saved" | "pending" | "saving" | "error">("saved");
   const [workMsg, setWorkMsg] = useState("");
   const [propMsg, setPropMsg] = useState("");
+  const [optMsg, setOptMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [prepOpen, setPrepOpen] = useState(!!initial.prep?.trim());
   const latest = useRef(s);
   const dirty = useRef(false);
   const url = `/api/admin/clients/${clientId}/consults/${initial.id}`;
@@ -116,6 +120,17 @@ export default function ConsultSheet({
     setPropMsg(`Their proposal now shows ${money(data.total)}. Review it on the client page before you send their code.`);
   }
 
+  async function buildFromOptions() {
+    const n = (s.options ?? []).filter((o) => o.name.trim()).length;
+    if (!confirm(`Build their proposal from these ${n} option${n === 1 ? "" : "s"}? It replaces the options in their current proposal and is saved as a draft for you to review and send.`)) return;
+    await save();
+    const res = await fetch(`${url}/to-options`, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setOptMsg({ text: data.error || "Could not build it.", bad: true });
+    setOptMsg({ text: `Their proposal now has ${data.count} option${data.count === 1 ? "" : "s"}, saved as a draft.${data.wasSent ? " It was pulled back from their portal until you send it again." : ""}` });
+  }
+  const optAt = (i: number, fn: (o: NonNullable<Consult["options"]>[number]) => void) => update((d) => { d.options ??= []; fn(d.options[i]); });
+
   async function remove() {
     if (!confirm("Delete this consultation sheet?")) return;
     dirty.current = false;
@@ -144,6 +159,14 @@ export default function ConsultSheet({
 
       <div className="editor-grid">
         <div className="stack" style={{ gap: 20 }}>
+          <section className="panel" id="prep" style={{ borderTopColor: "var(--gold)" }}>
+            <div className="row between" style={{ gap: 8 }}>
+              <div className="stack" style={{ gap: 2 }}><h3 style={{ margin: 0 }}>Your prep</h3><span className="small muted">Research, questions, and what to offer. Only you ever see this.</span></div>
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setPrepOpen((v) => !v)}>{prepOpen ? "Hide" : s.prep?.trim() ? "Show" : "Add prep"}</button>
+            </div>
+            {prepOpen && <textarea rows={22} style={{ minHeight: 420, fontSize: "0.95rem", lineHeight: 1.55 }} value={s.prep ?? ""} placeholder="What you learned before the call, questions to ask, and what to offer..." onChange={(e) => update((d) => void (d.prep = e.target.value))} />}
+          </section>
+
           <section className="panel" id="call">
             <h3>Call details</h3>
             <div className="grid-3" style={{ gap: 12 }}>
@@ -307,6 +330,45 @@ export default function ConsultSheet({
               {s.quote.appliedAt && <span className="small muted">Copied to their proposal {shortDate(s.quote.appliedAt)}</span>}
             </div>
             {propMsg && <p className="ok-text small" style={{ margin: 0 }}>{propMsg} <a href={`/admin/clients/${clientId}`}>Open client page</a></p>}
+          </section>
+
+          <section className="panel" id="options">
+            <h3>Proposal options</h3>
+            <p className="small muted" style={{ margin: 0 }}>Draft up to four options during the call, then build their proposal from them in one click. Only you see these until you send the proposal.</p>
+            {(s.options ?? []).map((o, i) => {
+              const total = optionTotalFromSheet(o);
+              const lines = parsePriceLines(o.prices).length;
+              return (
+                <div key={o.id} className="stack" style={{ gap: 10, border: "1px solid var(--line)", borderRadius: 10, padding: 14, background: o.recommended ? "var(--cream, #faf5ec)" : undefined }}>
+                  <div className="row between" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <strong>Option {i + 1}{o.name ? `: ${o.name}` : ""}</strong>
+                    <span className="row" style={{ gap: 12 }}>
+                      <strong style={{ color: "var(--rust)" }}>{money(total)}</strong>
+                      <button type="button" className="linkbtn danger small" onClick={() => update((d) => void d.options?.splice(i, 1))}>Remove</button>
+                    </span>
+                  </div>
+                  <div className="grid-3" style={{ gap: 10 }}>
+                    <label>Name<input type="text" value={o.name} placeholder="Launch Setup Sprint" onChange={(e) => optAt(i, (x) => void (x.name = e.target.value))} /></label>
+                    <label>Label on the card <span className="hint">optional</span><input type="text" value={o.badge} placeholder="Recommended" onChange={(e) => optAt(i, (x) => void (x.badge = e.target.value))} /></label>
+                    <label>Retainer to begin <span className="hint">$, 0 = paid in full</span><input type="number" min={0} value={o.retainer || ""} onChange={(e) => optAt(i, (x) => void (x.retainer = Math.max(0, Number(e.target.value) || 0)))} /></label>
+                  </div>
+                  <label className="row" style={{ gap: 8 }}><input type="checkbox" style={{ width: "auto" }} checked={o.recommended} onChange={(e) => update((d) => { d.options = (d.options ?? []).map((x, j) => ({ ...x, recommended: j === i ? e.target.checked : false })); })} /><span className="small">Highlight as recommended (selected when they accept)</span></label>
+                  {area("Who it is for", "one or two sentences on their card", o.summary, (v) => optAt(i, (x) => void (x.summary = v)), 2)}
+                  {area("What is included", "one per line. \"Title: detail\" shows the title in bold", o.includes, (v) => optAt(i, (x) => void (x.includes = v)), 4, "Strategy session: 90 minutes to choose your one program for the next 90 days")}
+                  {area("Price lines", `one per line, like "Strategy session: 300"${o.prices.trim() && !lines ? ". Add an amount at the end of each line." : ""}`, o.prices, (v) => optAt(i, (x) => void (x.prices = v)), 3, "Strategy session: 300")}
+                </div>
+              );
+            })}
+            {(s.options ?? []).length < 4 && (
+              <button type="button" className="btn btn-sm btn-ghost" style={{ alignSelf: "flex-start" }} onClick={() => update((d) => { d.options ??= []; d.options.push({ id: rid() + rid(), name: "", badge: "", recommended: false, summary: "", includes: "", prices: "", retainer: 0 }); })}>+ Add an option</button>
+            )}
+            {(s.options ?? []).length > 0 && (
+              <div className="row" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                <button type="button" className="btn btn-primary" disabled={!(s.options ?? []).some((o) => o.name.trim())} onClick={buildFromOptions}>Build their proposal from these options</button>
+                <a className="small" href={`/admin/clients/${clientId}/proposal`}>Open their proposal</a>
+              </div>
+            )}
+            {optMsg && <p className={`small ${optMsg.bad ? "error-text" : "ok-text"}`} style={{ margin: 0 }}>{optMsg.text}{!optMsg.bad && <> <a href={`/admin/clients/${clientId}/proposal`}>Review and email it</a></>}</p>}
           </section>
 
           <section className="panel" id="deliverables">

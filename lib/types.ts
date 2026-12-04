@@ -163,6 +163,21 @@ export interface ProjectUpdate {
   text: string;
 }
 
+/** A proposal option drafted on a consult sheet, before it becomes their proposal */
+export interface ConsultOption {
+  id: string;
+  name: string;
+  /** Optional label on the card, e.g. "Recommended" or "Optional upgrade" */
+  badge: string;
+  recommended: boolean;
+  summary: string;
+  /** What is included, one per line. "Title: detail" splits into a bold title and its detail. */
+  includes: string;
+  /** Price lines, one per line: "Label: 300" */
+  prices: string;
+  retainer: number;
+}
+
 export interface ConsultAction {
   id: string;
   text: string;
@@ -227,6 +242,10 @@ export interface Consult {
   notes: string;
   /** Never shown to the client */
   privateNotes: string;
+  /** Your prep for the call: research, questions, what to offer. Never shown to the client. */
+  prep?: string;
+  /** Proposal options drafted during the call. Never shown to the client until you build the proposal. */
+  options?: ConsultOption[];
   reviewedOnCall: boolean;
   clientConfirmedAt: string | null;
   clientConfirmedBy: string;

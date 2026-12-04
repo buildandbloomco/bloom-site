@@ -1,4 +1,4 @@
-import type { Consult, ConsultAction, ConsultDeliverable } from "./types";
+import type { Consult, ConsultAction, ConsultDeliverable, ConsultOption } from "./types";
 
 export const CONSULT_TYPES = ["Free consult", "Discovery call", "Kickoff call", "Check-in", "Wrap-up", "Other"];
 export const STAGES = ["Idea stage", "Just launched (under 1 year)", "Growing (1 to 3 years)", "Established (3+ years)", "Organization or institution"];
@@ -39,6 +39,8 @@ export function normalizeConsult(c: Consult): Consult {
   if (c.tier !== "business" && c.tier !== "org") c.tier = "";
   c.typeAnswers ??= {};
   c.quote = { ...blankQuote(), ...(c.quote ?? {}) };
+  c.prep ??= "";
+  c.options ??= [];
   return c;
 }
 
@@ -161,7 +163,36 @@ export function sanitizeConsult(b: Partial<Consult>, saved: Consult): Consult {
     ),
     notes: str(b.notes, 20000),
     privateNotes: str(b.privateNotes, 20000),
+    prep: str(b.prep, 30000),
+    options: (Array.isArray(b.options) ? b.options : []).slice(0, 4).map(
+      (o: Partial<ConsultOption>): ConsultOption => ({
+        id: /^[a-z0-9]{6,40}$/i.test(str(o.id, 40)) ? str(o.id, 40) : rid() + rid(),
+        name: str(o.name, 120),
+        badge: str(o.badge, 40),
+        recommended: !!o.recommended,
+        summary: str(o.summary, 1000),
+        includes: str(o.includes, 4000),
+        prices: str(o.prices, 2000),
+        retainer: money(o.retainer),
+      })
+    ),
     reviewedOnCall: !!b.reviewedOnCall,
     updatedAt: new Date().toISOString(),
   };
 }
+
+/** "Label: 300" lines into price lines. Amounts may carry $ and commas; a line without an amount is skipped. */
+export function parsePriceLines(text: string): { label: string; amount: number }[] {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const m = l.match(/^(.*?)[\s:=-]+\$?\s*(-?[\d,]+(?:\.\d+)?)\s*$/);
+    return m ? { label: m[1].trim().replace(/[:\s-]+$/, ""), amount: Math.round(Number(m[2].replace(/,/g, "")) * 100) / 100 } : null;
+  }).filter((x): x is { label: string; amount: number } => !!x && !!x.label && Number.isFinite(x.amount)).slice(0, 30);
+}
+/** "Title: detail" lines into included items */
+export function parseIncludes(text: string): { title: string; detail: string }[] {
+  return text.split("\n").map((l) => l.replace(/^[-*\u2022]\s*/, "").trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf(":");
+    return i > 0 && i < 60 ? { title: l.slice(0, i).trim(), detail: l.slice(i + 1).trim() } : { title: l, detail: "" };
+  }).slice(0, 30);
+}
+export const optionTotalFromSheet = (o: Pick<ConsultOption, "prices">) => parsePriceLines(o.prices).reduce((t, l) => t + l.amount, 0);

@@ -447,7 +447,7 @@ export function toPublic(c: Client): PublicClient {
     ...rest,
     // Only sheets you chose to share, and never your private notes
     // The starting price only goes along when you chose to share it
-    consults: c.consults.filter((x) => x.shared).map((x) => ({ ...x, privateNotes: "", quote: x.quote.share ? x.quote : { ...x.quote, prices: {}, qty: {}, discount: 0, discountNote: "", note: "" } })),
+    consults: c.consults.filter((x) => x.shared).map((x) => ({ ...x, privateNotes: "", prep: "", options: [], quote: x.quote.share ? x.quote : { ...x.quote, prices: {}, qty: {}, discount: 0, discountNote: "", note: "" } })),
   };
 }
 
