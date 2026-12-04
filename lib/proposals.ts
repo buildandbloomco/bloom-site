@@ -36,6 +36,7 @@ export function cleanOptions(raw: unknown, validServiceIds: Set<string>): Propos
     lineItems: (Array.isArray(o.lineItems) ? o.lineItems : []).slice(0, 30).map((l: Record<string, unknown>) => ({ label: str(l.label, 200).trim(), amount: signed(l.amount) })).filter((l) => l.label),
     retainer: amt(o.retainer),
     recommended: !!o.recommended,
+    badge: str(o.badge, 40).trim(),
   }));
   let seen = false;
   for (const o of list) { if (o.recommended && seen) o.recommended = false; if (o.recommended) seen = true; }

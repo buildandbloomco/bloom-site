@@ -5,7 +5,8 @@ import { generateCode, newId } from "./crypto";
 import { getEventPlan, saveEventPlan, upsertRow } from "./eventplans";
 import { getProposal, saveProposal } from "./proposals";
 import type { Proposal } from "./proposal-def";
-import type { Purchase } from "./eventplan-def";
+import type { EventPlan, Purchase } from "./eventplan-def";
+import { getClient } from "./data";
 
 /**
  * One-time: Lyndzi & Noah's event suite and draft proposal (April 5, 2027, The Moon on Ponce).
@@ -77,6 +78,16 @@ let running: Promise<void> | null = null;
 export function seedLyndziNoah() {
   if (!running) {
     running = (async () => {
+      await seedOnce();
+      await updateFromHerAnswers();
+    })().catch((e) => { running = null; throw e; });
+  }
+  return running;
+}
+
+async function seedOnce() {
+  {
+    {
       if (await kv().get(FLAG)) return;
       // Never make a second copy
       if ((await listClients()).some((c) => /lyndzi/i.test(c.name))) { await kv().set(FLAG, true); return; }
@@ -188,7 +199,149 @@ export function seedLyndziNoah() {
         await saveProposal(client.id, proposal);
       }
       await kv().set(FLAG, true);
-    })().catch((e) => { running = null; throw e; });
+    }
   }
-  return running;
+}
+
+/**
+ * One-time (Dec 4, 2026): Lyndzi's answers. She chose Core with Enhanced as an optional upgrade, set the red to #f2003c,
+ * kept powder blue, ivory and chocolate brown as accents, and described the guest path through the house.
+ * Edits her live suite in place and keeps anything already changed by hand.
+ */
+const FLAG2 = "bb:mig:lyndzi-noah2";
+const TABLES2: [number, string, string][] = [
+  [1, "Petal pink", "Deep plum"], [2, "Electric chartreuse", "Tangerine"], [3, "Deep plum", "Marigold"], [4, "Tomato red", "Petal pink"],
+  [5, "Tangerine", "Deep plum"], [6, "Marigold", "Tomato red"], [7, "Tomato red", "Powder blue"], [8, "Petal pink", "Chocolate brown"],
+  [9, "Electric chartreuse", "Warm ivory"], [10, "Petal pink", "Electric chartreuse"], [11, "Electric chartreuse", "Deep plum"], [12, "Deep plum", "Petal pink"],
+  [13, "Tangerine", "Powder blue"], [14, "Marigold", "Deep plum"], [15, "Tomato red", "Electric chartreuse"],
+];
+const MAIN = ["Petal pink", "Electric chartreuse", "Deep plum", "Tomato red", "Tangerine", "Marigold"];
+const ACCENTS = ["Powder blue", "Warm ivory", "Chocolate brown"];
+
+async function updateFromHerAnswers() {
+  if (await kv().get(FLAG2)) return;
+  const found = (await listClients()).find((c) => /lyndzi/i.test(c.name));
+  if (!found) return; // nothing to update yet; seedOnce makes it
+  const client = (await getClient(found.id))!;
+  const p: EventPlan = await getEventPlan(client.id);
+  const colorHex = (n: string) => (n === "Tomato red" ? "#f2003c" : hex(n));
+
+  // Palette: her exact red, the six main colors first, then the three accents
+  for (const sw of p.palette) if (/tomato/i.test(sw.name)) { sw.name = "Tomato red"; sw.hex = "#f2003c"; }
+  const rank = (n: string) => { const i = [...MAIN, ...ACCENTS].indexOf(n); return i < 0 ? 99 : i; };
+  p.palette.sort((a, b) => rank(a.name) - rank(b.name));
+
+  // Tables: the six main colors carry the linens; accents show up only in napkins
+  for (const [n, linen, napkin] of TABLES2) {
+    const t = p.tables.find((x) => x.name === `Table ${n}`);
+    if (!t) continue;
+    Object.assign(t, { linen, linenHex: colorHex(linen), accent: napkin, accentHex: colorHex(napkin), centerpiece: `${linen} 6-inch cake on a cake stand, two bud vases, and two LED tapers`, note: "" });
+  }
+  for (const t of p.tables) {
+    if (/tomato/i.test(t.linen)) { t.linen = "Tomato red"; t.linenHex = "#f2003c"; }
+    if (/tomato/i.test(t.accent)) { t.accent = "Tomato red"; t.accentHex = "#f2003c"; }
+  }
+
+  // The guest path: ceremony out front, through the house, cocktail hour in the atrium out back
+  if (!p.spaces.includes("The house")) p.spaces.splice(Math.max(1, p.spaces.indexOf("Ceremony") + 1), 0, "The house");
+  p.vibe = ["Colorful", "Playful", "Garden", "Editorial", "Vintage", "Elegant"];
+  p.brief = {
+    mustHaves: "Bold patterns and prints.\nSculptural statement florals.\nUnexpected color combinations.\nA different color at each table, with a 6-inch cake at the center of each.\nA mix of long and round tables with interesting patterns, contrasting runners, and different textures.",
+    avoid: "Anything that looks overly coordinated or matchy. Powder blue, warm ivory, and chocolate brown stay small: accents and neutrals, not the focus.",
+    notes: "A funky, colorful, elevated spring garden party with a retro cocktail lounge feel. Artistic, daring, and fashion-forward.\n\nThe guest path: the ceremony is at the front of the property. Guests then move through the house, where the games, guest book, and other activities are, and out to the atrium behind the house for cocktail hour. Every space should have its own personality while still feeling like one design.\n\nThe main palette is petal pink, electric chartreuse, deep plum, tomato red (#f2003c, a vivid red with a slight cool, pink leaning), tangerine, and marigold.\n\nPersonal florals (bouquets, boutonnieres, and flower girl pieces) should complement the decor. Open to handling them together with the overall floral design.",
+  };
+  const inspo: [string, string][] = [
+    ["https://www.tiktok.com/t/ZPNVWTfHP/", "How the accent colors (powder blue, ivory, chocolate brown) should feel: small and intentional"],
+    ["https://www.tiktok.com/t/ZPNVWqm7S/", "The tomato red she is looking for"],
+    ["https://www.tiktok.com/t/ZPNVWa7pr/", "Same wedding, more of the color details"],
+    ["https://www.tiktok.com/t/ZPNVWHTtC/", "Cake inspiration"],
+  ];
+  for (const [url, caption] of inspo) {
+    if (!p.inspiration.some((x) => x.url === url)) p.inspiration.push({ id: newId(), url, kind: "link", caption, by: "client", at: new Date().toISOString() });
+  }
+
+  // Purchases: runners move into Core; the house gets its own pieces; cake stands sized for 6-inch cakes
+  const has = (item: string) => p.purchases.some((x) => x.item === item);
+  for (const x of p.purchases) {
+    if (x.status !== "planned") continue;
+    if (x.item === "Cake stands, one per table") x.note = "The center of each table. Sized for a 6-inch cake (about an 8-inch plate). Publix does not provide stands.";
+    if (x.item === "Throw pillows (leopard + bold solids)") x.note = "Dress the atrium seating for cocktail hour";
+  }
+  const extra: Row[] = [
+    ["Reception", "Contrasting table runners", "Amazon", 7, 42, "Patterned runners on the long tables, in a color that clashes on purpose"],
+    ["The house", "Signs for the games, guest book, and the way to the atrium", "Printed", 4, 30, "Matches the welcome sign"],
+    ["The house", "Guest book table styling (frame, pens, small arrangement)", "Dollar Tree / Ross", 1, 25, ""],
+  ];
+  for (const r of extra) if (!has(r[1])) upsertRow(p, "purchases", toPurchase(r));
+  const enh = p.onAccept?.[ENH_ID];
+  if (enh) enh.purchases = enh.purchases.filter((x) => x.item !== "Contrasting table runners");
+
+  // Checklist: what she answered is done; what is still open is clearer
+  const task = (re: RegExp) => p.tasks.find((t) => re.test(t.title));
+  for (const re of [/cake size/i, /brings the cakes/i, /confirm the palette/i]) { const t = task(re); if (t) t.done = true; }
+  const rooms = task(/which rooms in the house/i);
+  if (rooms) Object.assign(rooms, { title: "Map the guest path from the blueprints: front, through the house, to the atrium", owner: "us" });
+  const tc = task(/tables and chairs the venue provides/i);
+  if (tc) Object.assign(tc, { title: "Get the venue's table and chair count from Malarie (about 100 on hand) and decide what to rent for 120", owner: "both" });
+  for (const [title, owner] of [
+    ["Upload the house blueprints to the Design Studio", "us"],
+    ["Decide: personal florals (bouquets, boutonnieres, flower girl) with the decor, or separately", "client"],
+    ["Order the table cakes and your white cake from Publix", "client"],
+  ] as const) if (!p.tasks.some((t) => t.title === title)) upsertRow(p, "tasks", { title, owner });
+
+  // Timeline: the walk through the house, and who brings the cakes out
+  const cakes = p.timeline.find((t) => /table cakes come out/i.test(t.title));
+  if (cakes) { cakes.who = "Bridesmaids and the wedding party"; cakes.detail = "Table number cards are lifted off each stand and the cakes set down"; }
+  const ch = p.timeline.find((t) => t.title === "Cocktail hour");
+  if (ch) ch.detail = "In the atrium behind the house. Ceremony urns move to the head table and bar.";
+  if (!p.timeline.some((t) => /through the house/i.test(t.title))) {
+    upsertRow(p, "timeline", { day: "2027-04-05", time: "", title: "Guests move through the house", detail: "Games, the guest book, and activities on the way to the atrium", who: "" });
+    const row = p.timeline.pop()!, at = p.timeline.findIndex((t) => t.title === "Cocktail hour");
+    p.timeline.splice(at > -1 ? at : p.timeline.length, 0, row);
+  }
+  p.details.guests = p.details.guests || 120;
+  await saveEventPlan(client.id, p);
+
+  // Proposal: Core is her choice, Enhanced stays on the page as an optional upgrade
+  const prop = await getProposal(client.id);
+  if (prop && prop.status !== "accepted") {
+    prop.intro = "Thank you for your answers. They made the vision so clear. You chose Core, so it is ready for you to accept below. If you ever want more impact, Enhanced is here as an optional upgrade, and you can choose it instead.";
+    for (const o of prop.options) {
+      if (o.id === CORE_ID) {
+        Object.assign(o, {
+          recommended: true, badge: "Your choice",
+          summary: "A funky, elevated spring garden party: statement ceremony florals, a styled path through the house, a retro lounge moment in the atrium, and color-story tables with a cake at the center of each.",
+          customItems: [
+            { title: "Ceremony", detail: "Two sculptural statement arrangements (anthuriums, calla lilies, orchids, and cascading amaranthus) that move to the reception afterward" },
+            { title: "Through the house", detail: "Styled guest book table and signs for the games and the way to the atrium" },
+            { title: "Cocktail hour in the atrium", detail: "Leopard and bold-colored pillows, a leopard throw, lanterns, and small arrangements" },
+            { title: "Reception tables", detail: "Long and round tables, each in one of your six main colors, with contrasting runners, napkins that clash on purpose, and bud vases and LED tapers around each table's cake" },
+            { title: "Welcome and champagne", detail: "A leopard-draped champagne tower table and a welcome sign" },
+          ],
+        });
+      }
+      if (o.id === ENH_ID) {
+        Object.assign(o, {
+          recommended: false, badge: "Optional upgrade",
+          summary: "Everything in Core, with more florals and a fuller look: aisle arrangements, the chartreuse welcome wall, a fuller lounge, and floral rings at every table.",
+          customItems: [
+            { title: "Everything in Core", detail: "" },
+            { title: "Ceremony", detail: "Fuller arrangements, plus six aisle arrangements that become reception accents" },
+            { title: "Reception tables", detail: "Plum glass goblet accents, floral rings around every cake stand, and cascading cake florals" },
+            { title: "Cocktail hour in the atrium", detail: "A patterned rug and an accent ottoman or side table" },
+            { title: "Welcome", detail: "A chartreuse backdrop with your names" },
+          ],
+        });
+      }
+    }
+    await saveProposal(client.id, prop);
+  }
+  client.nextSteps = [
+    "Accept your Core proposal, or choose Enhanced if you would like the upgrade",
+    "Sign your agreement and pay your retainer to reserve your date",
+    "Share the house blueprints and any more inspiration in your Design Studio",
+    "Review your mockups and approve the look for each space",
+  ];
+  await saveClient(client);
+  await kv().set(FLAG2, true);
 }

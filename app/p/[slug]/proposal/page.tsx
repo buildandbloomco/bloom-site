@@ -83,7 +83,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
               const total = optionTotal(o);
               return (
                 <article key={o.id} className={`card prop-opt ${o.recommended && many ? "rec" : ""}`}>
-                  {o.recommended && many && <span className="tag gold" style={{ alignSelf: "flex-start" }}>Recommended</span>}
+                  {many && (o.badge || o.recommended) && <span className={`tag ${o.recommended ? "gold" : ""}`} style={{ alignSelf: "flex-start" }}>{o.badge || "Recommended"}</span>}
                   {many && <h3 style={{ margin: 0 }}>{o.name}</h3>}
                   {o.summary && <p className="muted" style={{ margin: 0 }}>{o.summary}</p>}
                   {!noPay && <div><span className="big-number" style={{ fontSize: "2.1rem", color: "var(--rust)" }}>{money(total)}</span>{o.retainer > 0 && <div className="small muted">{money(o.retainer)} retainer to begin</div>}</div>}

@@ -8,6 +8,8 @@ export interface ProposalOption {
   lineItems: { label: string; amount: number }[];
   retainer: number;
   recommended: boolean;
+  /** Optional label on the card, like "Your choice" or "Optional upgrade". Shown in place of "Recommended". */
+  badge?: string;
 }
 export interface Proposal {
   status: "draft" | "sent" | "accepted";

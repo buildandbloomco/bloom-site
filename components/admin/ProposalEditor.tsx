@@ -72,6 +72,7 @@ export default function ProposalEditor({ clientId, slug, initial, services, toda
                   </label>
                 )}
               </div>
+              {p.options.length > 1 && <label>Label on the card <span className="hint">optional, e.g. Your choice, Optional upgrade. Replaces &ldquo;Recommended&rdquo;</span><input type="text" maxLength={40} value={o.badge ?? ""} onChange={(e) => opt(o.id, { badge: e.target.value })} /></label>}
               <label>Who this is for <span className="hint">one or two sentences</span><textarea rows={2} value={o.summary} onChange={(e) => opt(o.id, { summary: e.target.value })} /></label>
 
               <div className="stack" style={{ gap: 6 }}>
