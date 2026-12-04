@@ -11,6 +11,7 @@ import { listAgreements } from "@/lib/agreements";
 import PortalTop from "@/components/portal/PortalTop";
 import SuiteTop from "@/components/suite/SuiteTop";
 import { getSuite } from "@/lib/suite";
+import { getEventPlan } from "@/lib/eventplans";
 import "@/components/suite/suite.css";
 import AcceptProposal from "@/components/portal/AcceptProposal";
 import PrintButton from "@/components/course/PrintButton";
@@ -34,6 +35,17 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
   const shown = accepted ? p.options.filter((o) => o.id === p.acceptedOptionId) : p.options;
   const many = shown.length > 1;
   const noPay = client.billing === "none";
+  // Event clients pay by Zelle, and agree to that as they accept
+  const ev = await getEventPlan(client.id);
+  let zelleInfo: { to: string; name: string; balanceDue: string } | null = null;
+  if (ev.enabled && !noPay) {
+    let balanceDue = "30 days before your event";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ev.details.date)) {
+      const due = new Date(`${ev.details.date}T12:00:00Z`); due.setUTCDate(due.getUTCDate() - 30);
+      balanceDue = `by ${due.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}, 30 days before your event`;
+    }
+    zelleInfo = { to: settings.zelle || "", name: settings.zelleName || "", balanceDue };
+  }
   const svc = (id: string) => catalog.services.find((s) => s.id === id);
   const toSign = agreements.find((a) => a.status === "sent");
   const signed = agreements.some((a) => a.status === "signed");
@@ -61,7 +73,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
             <div className="card stack" style={{ gap: 14 }}>
               <div className="stack" style={{ gap: 4 }}>
                 <h3 style={{ margin: 0 }}>Thank you, {first.split(" ")[0]}. Here is what happens next.</h3>
-                <span className="small muted">Accepted by {p.acceptedName}{p.acceptedTitle ? `, ${p.acceptedTitle}` : ""} on {at}</span>
+                <span className="small muted">Accepted by {p.acceptedName}{p.acceptedTitle ? `, ${p.acceptedTitle}` : ""} on {at}{p.acceptedPayment ? ` · ${p.acceptedPayment}` : ""}</span>
               </div>
               <ol className="prop-steps">
                 <li className="done"><strong>Accept your proposal</strong><span>Done</span></li>
@@ -108,7 +120,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
 
           {!accepted && !expired && (admin
             ? <div className="banner warn" style={{ margin: 0 }}>You are previewing this as the admin. The client will see a place to choose an option, type their name, and accept here.</div>
-            : <AcceptProposal options={p.options.map((o) => ({ id: o.id, name: o.name, total: optionTotal(o) }))} preselect={p.options.length === 1 ? p.options[0].id : p.options.find((o) => o.recommended)?.id ?? ""} />)}
+            : <AcceptProposal zelle={zelleInfo} options={p.options.map((o) => ({ id: o.id, name: o.name, total: optionTotal(o), retainer: Math.min(o.retainer, optionTotal(o)) }))} preselect={p.options.length === 1 ? p.options[0].id : p.options.find((o) => o.recommended)?.id ?? ""} />)}
         </div>
       </main>
     </div>

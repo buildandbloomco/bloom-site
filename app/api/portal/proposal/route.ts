@@ -6,7 +6,7 @@ import { getProposal, saveProposal } from "@/lib/proposals";
 import { isExpired, optionTotal } from "@/lib/proposal-def";
 import { ensureAgreement, syncAgreement } from "@/lib/agreements";
 import { notifyAdmin } from "@/lib/notify";
-import { applyAcceptedOption } from "@/lib/eventplans";
+import { applyAcceptedOption, getEventPlan } from "@/lib/eventplans";
 
 // The client says yes to their proposal and picks an option. That option becomes their package and investment.
 export async function POST(req: Request) {
@@ -24,11 +24,15 @@ export async function POST(req: Request) {
   const name = String(b.name || "").trim().slice(0, 120);
   if (name.length < 3 || !/\s/.test(name)) return error("Type your full name to accept.");
   if (b.agree !== true) return error("Check the box to confirm.");
+  // Event clients pay by Zelle only, and agree to that as they accept
+  const zelleOnly = (await getEventPlan(client.id)).enabled && client.billing !== "none";
+  if (zelleOnly && b.payAgree !== true) return error("Check the box to agree to pay by Zelle.");
   // If the numbers changed while they had the page open, they must see the new ones
   if (Number(b.total) !== optionTotal(o)) return error("This proposal was updated while you had it open. Refresh the page to see the latest version.", 409);
 
   p.status = "accepted"; p.acceptedAt = new Date().toISOString(); p.acceptedOptionId = o.id;
   p.acceptedName = name; p.acceptedTitle = String(b.title || "").trim().slice(0, 120); p.acceptedIp = await clientIp();
+  if (zelleOnly) p.acceptedPayment = "Agreed to pay by Zelle";
   await saveProposal(client.id, p);
 
   client.package.title = p.options.length > 1 || !client.package.title ? o.name : client.package.title;

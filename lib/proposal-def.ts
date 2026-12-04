@@ -24,6 +24,8 @@ export interface Proposal {
   acceptedName: string;
   acceptedTitle: string;
   acceptedIp: string;
+  /** Set when they agreed to pay by Zelle as they accepted */
+  acceptedPayment?: string;
 }
 export const optionTotal = (o: Pick<ProposalOption, "lineItems">) => Math.max(0, Math.round(o.lineItems.reduce((t, l) => t + (Number(l.amount) || 0), 0) * 100) / 100);
 export const isExpired = (p: Pick<Proposal, "status" | "expires">, today: string) => p.status === "sent" && !!p.expires && today > p.expires;

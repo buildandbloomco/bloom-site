@@ -45,7 +45,8 @@ import { getPlan } from "./workspace";
 import { notifyAdmin } from "./notify";
 import { money } from "./format";
 import type { Client } from "./types";
-import { buildContract, DEFAULT_CONTRACT_SETTINGS, type ContractSettings } from "./contract-def";
+import { buildContract, DEFAULT_CONTRACT_SETTINGS, EVENT_TEMPLATE, type ContractSettings } from "./contract-def";
+import { getEventPlan } from "./eventplans";
 
 const SETTINGS_KEY = "bb:contracts";
 export async function getContractSettings(): Promise<ContractSettings> {
@@ -58,7 +59,7 @@ export function agreementSource(client: Client, planEnabled: boolean): string {
   const p = client.package, i = client.investment;
   return createHash("sha256").update(JSON.stringify([client.name, p.serviceIds, p.customItems, p.format, p.duration, i.total, i.retainer, i.lineItems, client.billing ?? "standard", planEnabled])).digest("hex").slice(0, 24);
 }
-const isAuto = (a: Agreement) => a.auto ?? a.title === "Client Services Agreement";
+const isAuto = (a: Agreement) => a.auto ?? (a.title === "Client Services Agreement" || a.title === "Event Services Agreement");
 
 /**
  * Keep unsigned agreements in step with the client page. Call after anything changes a client's services or pricing.
@@ -91,7 +92,9 @@ export async function signedIsStale(client: Client, list: Agreement[]): Promise<
 
 /** Write this client's agreement from your template, their package, and their pricing */
 export async function draftAgreement(client: Client, cs?: ContractSettings): Promise<Agreement> {
-  const [settings, catalog, plan, conf] = await Promise.all([getSettings(), getCatalog(), getPlan(client.id), cs ?? getContractSettings()]);
+  const [settings, catalog, plan, conf, ev] = await Promise.all([getSettings(), getCatalog(), getPlan(client.id), cs ?? getContractSettings(), getEventPlan(client.id)]);
+  // Event clients (an event suite, or any event service) get the Event Services Agreement
+  const isEvent = ev.enabled || client.package.serviceIds.some((id) => id.startsWith("evt-") || id === "events" || id === "addon-dayof");
   const names = client.package.serviceIds.map((id) => catalog.services.find((s) => s.id === id)?.name).filter((n): n is string => !!n);
   const scope = [...names, ...client.package.customItems.map((i) => (i.detail ? `${i.title}: ${i.detail}` : i.title))];
   if (!scope.length) scope.push(plan.enabled ? "Strategy sessions and related support, as outlined in your client portal" : "Consulting services as described in your client portal");
@@ -104,8 +107,29 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
     fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due before work begins.` : ""} ${inv.retainer > 0 && inv.retainer < inv.total ? "The remaining balance is" : "Payment is"} due as shown in your client portal.`;
   } else fees = "Your fees are the amounts shown in the proposal in your client portal.";
   const date = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
-  const body = buildContract(conf.template, { brand: settings.brandName, client: client.name, date, state: conf.state, scope: [...scope, ...extras], fees, serviceIds: client.package.serviceIds, hasPlan: !!plan.enabled });
-  return { id: newId(), title: "Client Services Agreement", body, status: "draft", requiredToPay: client.billing === "none" ? false : conf.requiredToPay, createdAt: new Date().toISOString(), sentAt: null, signedAt: null, signedName: "", signedTitle: "", signedIp: "", signedHash: "", auto: true, source: agreementSource(client, !!plan.enabled) };
+  let event: { what: string; balanceDue: string; payment: string } | undefined;
+  const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  if (isEvent) {
+    const d = ev.details;
+    const kind = (d.type || "event").toLowerCase();
+    const when = /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? longDate(d.date) : "";
+    const what = `your ${kind === "other" ? "event" : kind}${when ? ` on ${when}` : ""}${d.venue ? ` at ${d.venue}` : ""}`;
+    let balanceDue = "no later than 30 days before the Event";
+    if (when) {
+      const due = new Date(`${d.date}T12:00:00Z`); due.setUTCDate(due.getUTCDate() - 30);
+      balanceDue = `no later than ${longDate(due.toISOString().slice(0, 10))}, 30 days before the Event`;
+    }
+    const payment = settings.zelle ? `Send Zelle payments to ${settings.zelle}${settings.zelleName ? ` (${settings.zelleName})` : ""}, with your name in the memo.` : "We will share our Zelle details in your client portal.";
+    event = { what, balanceDue, payment };
+  }
+  if (event && inv.total > 0 && client.billing !== "none") {
+    const lines = inv.lineItems.length > 1 ? inv.lineItems.map((l) => `- ${l.label}: ${l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)}`).join("\n") + "\n\n" : "";
+    const rest = Math.max(0, inv.total - inv.retainer);
+    fees = `${lines}The total fee for these services is ${money(inv.total)}.${inv.retainer > 0 ? ` A retainer of ${money(inv.retainer)} is due to reserve your date${rest > 0 ? `, and the remaining ${money(rest)} is due as set out below` : ""}.` : " Payment is due as set out below."}`;
+  }
+  const template = isEvent ? (conf.eventTemplate?.trim() || EVENT_TEMPLATE) : conf.template;
+  const body = buildContract(template, { brand: settings.brandName, client: client.name, date, state: conf.state, scope: [...scope, ...extras], fees, serviceIds: client.package.serviceIds, hasPlan: !!plan.enabled, event });
+  return { id: newId(), title: isEvent ? "Event Services Agreement" : "Client Services Agreement", body, status: "draft", requiredToPay: client.billing === "none" ? false : conf.requiredToPay, createdAt: new Date().toISOString(), sentAt: null, signedAt: null, signedName: "", signedTitle: "", signedIp: "", signedHash: "", auto: true, source: agreementSource(client, !!plan.enabled) };
 }
 
 /**

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { DEFAULT_TEMPLATE, PLACEHOLDERS, type ContractSettings as CS } from "@/lib/contract-def";
+import { DEFAULT_TEMPLATE, EVENT_PLACEHOLDERS, EVENT_TEMPLATE, PLACEHOLDERS, type ContractSettings as CS } from "@/lib/contract-def";
 
 export default function ContractSettings({ initial }: { initial: CS }) {
   const [c, setC] = useState(initial);
   const [text, setText] = useState(initial.template.trim() || DEFAULT_TEMPLATE);
   const [open, setOpen] = useState(false);
+  const [evText, setEvText] = useState(initial.eventTemplate?.trim() || EVENT_TEMPLATE);
+  const [evOpen, setEvOpen] = useState(false);
   const [msg, setMsg] = useState("");
   async function save(patch: Partial<CS>, ok = "Saved") {
     setMsg("Saving...");
@@ -50,6 +52,22 @@ export default function ContractSettings({ initial }: { initial: CS }) {
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => { if (confirm("Go back to the original wording? Your edits to the template will be lost.")) { setText(DEFAULT_TEMPLATE); save({ template: "" }, "Back to the original template."); } }}>Reset to original</button>
           </div>
           <p className="tiny muted" style={{ margin: 0 }}>Changing the template does not change agreements already created or signed.</p>
+        </div>
+      )}
+      <div className="stack" style={{ gap: 6, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+        <strong>Event Services Agreement</strong>
+        <span className="small muted">Event clients (decor, planning, day-of) get this one instead. It covers Zelle payment, the decor budget and contingency, planning and day-of services, cancellation, and what you are not responsible for.</span>
+        <div><button type="button" className="btn btn-sm btn-ghost" onClick={() => setEvOpen(!evOpen)}>{evOpen ? "Close the event template" : "Read or edit the event template"}</button></div>
+      </div>
+      {evOpen && (
+        <div className="stack" style={{ gap: 10 }}>
+          <p className="small muted" style={{ margin: 0 }}>Same fill-ins as above, plus:</p>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{EVENT_PLACEHOLDERS.map(([k, d]) => <li key={k}><code>{k}</code> {d}</li>)}</ul>
+          <textarea rows={28} value={evText} onChange={(e) => setEvText(e.target.value)} aria-label="Event contract template" style={{ fontSize: "0.95rem" }} />
+          <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-sm btn-dark" onClick={() => save({ eventTemplate: evText === EVENT_TEMPLATE ? "" : evText }, "Event template saved. New event agreements will use it.")}>Save event template</button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => { if (confirm("Go back to the original event wording? Your edits will be lost.")) { setEvText(EVENT_TEMPLATE); save({ eventTemplate: "" }, "Back to the original event template."); } }}>Reset to original</button>
+          </div>
         </div>
       )}
     </section>
