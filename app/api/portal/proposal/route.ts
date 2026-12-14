@@ -41,10 +41,10 @@ export async function POST(req: Request) {
   client.package.customItems = o.customItems.map((i) => ({ ...i }));
   client.investment.lineItems = o.lineItems.map((l) => ({ ...l }));
   client.investment.total = optionTotal(o);
-  // Event clients pay their full fee when they accept
-  client.investment.retainer = zelleOnly ? 0 : Math.min(o.retainer, client.investment.total);
+  // A retainer set on the option is due first; with none, event clients pay their full fee when they accept
+  client.investment.retainer = Math.min(o.retainer || 0, client.investment.total);
   // A payment plan comes with the option they chose; its first payment is the retainer
-  client.investment.schedule = !zelleOnly && o.schedule?.length ? o.schedule.map((x) => ({ ...x })) : [];
+  client.investment.schedule = o.schedule?.length ? o.schedule.map((x) => ({ ...x })) : [];
   if (client.investment.schedule.length) client.investment.retainer = Math.min(client.investment.schedule[0].amount, client.investment.total);
   if (client.status === "draft" || client.status === "consult" || client.status === "sent") client.status = "active";
   await saveClient(client);

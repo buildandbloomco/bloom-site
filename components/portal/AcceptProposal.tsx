@@ -13,6 +13,7 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const chosen = options.find((o) => o.id === pick);
+  const dep = chosen && chosen.retainer > 0 && chosen.retainer < chosen.total ? chosen.retainer : 0;
   async function go(e: React.FormEvent) {
     e.preventDefault();
     if (!chosen) { setMsg("Choose an option first."); return; }
@@ -40,12 +41,16 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
       {zelle && (
         <div className="stack" style={{ gap: 8, background: "var(--cream, #f6f0e6)", padding: "16px 18px", borderRadius: 10 }}>
           <strong>How payment works</strong>
-          <span className="small">Your fee of <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due in full now, when you accept and sign your agreement. Your payment reserves your date and lets us begin designing and purchasing right away.</span>
+          {dep > 0
+            ? <span className="small">Your <strong>${dep.toLocaleString("en-US")}</strong> retainer is due now, when you accept and sign your agreement. It reserves your date and begins the design work. The remaining <strong>${((chosen?.total ?? 0) - dep).toLocaleString("en-US")}</strong> is due {zelle.balanceDue || "no later than 30 days before your event"}.</span>
+            : <span className="small">Your fee of <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due in full now, when you accept and sign your agreement. Your payment reserves your date and lets us begin designing and purchasing right away.</span>}
           <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}, with your name in the memo</> : ""}. We use Zelle so that every dollar goes toward your event and design budget instead of card processing fees.</span>
-          <span className="small muted">If you cancel, the design, sourcing, and project management fee is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. The rest of what you paid is refunded. If you cancel within 30 days of the event, the full fee is due. Your agreement has the full terms.</span>
+          {dep > 0
+            ? <span className="small muted">If you cancel, the retainer is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. Your agreement has the full terms.</span>
+            : <span className="small muted">If you cancel, the design, sourcing, and project management fee is non-refundable, and amounts already spent from your decor budget are non-refundable, though anything already purchased is yours to keep. The rest of what you paid is refunded. If you cancel within 30 days of the event, the full fee is due. Your agreement has the full terms.</span>}
           <label className="row" style={{ gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" checked={payAgree} onChange={(e) => setPayAgree(e.target.checked)} style={{ width: "auto", marginTop: 4 }} />
-            <span>I agree to pay the full ${(chosen?.total ?? 0).toLocaleString("en-US")} by Zelle now.</span>
+            <span>{dep > 0 ? `I agree to pay my $${dep.toLocaleString("en-US")} retainer by Zelle now, and the balance by Zelle when it is due.` : `I agree to pay the full $${(chosen?.total ?? 0).toLocaleString("en-US")} by Zelle now.`}</span>
           </label>
         </div>
       )}

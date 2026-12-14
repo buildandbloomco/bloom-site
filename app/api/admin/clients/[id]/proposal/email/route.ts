@@ -39,7 +39,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     `Hi ${first},`,
     note || (ev.enabled ? "Your proposal is ready. It brings together everything we talked about, and you can review it and accept it right in your portal." : "Your proposal is ready. You can review it and accept it right in your portal."),
     prices ? `**${many ? "Your options" : "Your package"}**\n${prices}` : "",
-    ev.enabled && client.billing !== "none" ? "Your fee is due in full when you accept. You will sign your agreement and send your payment by Zelle, which has no processing fees, so every dollar goes toward your design budget." : "",
+    ev.enabled && client.billing !== "none" ? (rec.retainer > 0 && rec.retainer < optionTotal(rec) ? `A ${money(rec.retainer)} retainer reserves your date when you accept, and the balance is due closer to your event.` : "Your fee is due in full when you accept.") + " You will sign your agreement and send your payment by Zelle, which has no processing fees, so every dollar goes toward your design budget." : "",
     expires ? `This proposal is good through **${expires}**.` : "",
     code ? `**Your portal code: ${code}**\nTap View your proposal below and enter it to open your portal.` : "",
   ].filter(Boolean).join("\n\n");
