@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function AcceptProposal({ options, preselect, zelle }: { options: { id: string; name: string; total: number; retainer: number }[]; preselect: string; zelle?: { to: string; name: string; balanceDue: string } | null }) {
+export default function AcceptProposal({ options, preselect, zelle }: { options: { id: string; name: string; total: number; retainer: number; balanceDue?: string }[]; preselect: string; zelle?: { to: string; name: string; balanceDue: string } | null }) {
   const router = useRouter();
   const [pick, setPick] = useState(preselect);
   const [name, setName] = useState("");
@@ -42,7 +42,7 @@ export default function AcceptProposal({ options, preselect, zelle }: { options:
         <div className="stack" style={{ gap: 8, background: "var(--cream, #f6f0e6)", padding: "16px 18px", borderRadius: 10 }}>
           <strong>How payment works</strong>
           {dep > 0
-            ? <span className="small">Your <strong>${dep.toLocaleString("en-US")}</strong> retainer is due now, when you accept and sign your agreement. It reserves your date and begins the design work. The remaining <strong>${((chosen?.total ?? 0) - dep).toLocaleString("en-US")}</strong> is due {zelle.balanceDue || "no later than 30 days before your event"}.</span>
+            ? <span className="small">Your <strong>${dep.toLocaleString("en-US")}</strong> retainer is due now, when you accept and sign your agreement. It reserves your date and begins the design work. The remaining <strong>${((chosen?.total ?? 0) - dep).toLocaleString("en-US")}</strong> is due {chosen?.balanceDue || zelle.balanceDue || "no later than 30 days before your event"}.</span>
             : <span className="small">Your fee of <strong>${(chosen?.total ?? 0).toLocaleString("en-US")}</strong> is due in full now, when you accept and sign your agreement. Your payment reserves your date and lets us begin designing and purchasing right away.</span>}
           <span className="small">All payments are made by <strong>Zelle</strong>{zelle.to ? <> to <strong>{zelle.to}</strong>{zelle.name ? ` (${zelle.name})` : ""}, with your name in the memo</> : ""}. We use Zelle so that every dollar goes toward your event and design budget instead of card processing fees.</span>
           {dep > 0

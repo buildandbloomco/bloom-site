@@ -126,7 +126,7 @@ export default async function ProposalView({ params }: { params: Promise<{ slug:
 
           {!accepted && !expired && (admin
             ? <div className="banner warn" style={{ margin: 0 }}>You are previewing this as the admin. The client will see a place to choose an option, type their name, and accept here.</div>
-            : <AcceptProposal zelle={zelleInfo} options={p.options.map((o) => ({ id: o.id, name: o.name, total: optionTotal(o), retainer: Math.min(o.retainer, optionTotal(o)) }))} preselect={p.options.length === 1 ? p.options[0].id : p.options.find((o) => o.recommended)?.id ?? ""} />)}
+            : <AcceptProposal zelle={zelleInfo} options={p.options.map((o) => ({ id: o.id, name: o.name, total: optionTotal(o), retainer: Math.min(o.retainer, optionTotal(o)), balanceDue: (() => { const l = (o.schedule?.length ?? 0) > 1 ? o.schedule![o.schedule!.length - 1] : null; return l?.due ? `by ${new Date(`${l.due}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` : ""; })() }))} preselect={p.options.length === 1 ? p.options[0].id : p.options.find((o) => o.recommended)?.id ?? ""} />)}
         </div>
       </main>
     </div>

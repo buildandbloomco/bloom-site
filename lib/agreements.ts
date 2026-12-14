@@ -124,6 +124,9 @@ export async function draftAgreement(client: Client, cs?: ContractSettings): Pro
       const due = new Date(`${d.date}T12:00:00Z`); due.setUTCDate(due.getUTCDate() - 30);
       balanceDue = `no later than ${longDate(due.toISOString().slice(0, 10))}, 30 days before the Event`;
     }
+    // A payment plan on the proposal sets its own balance date
+    const lastPay = (inv.schedule?.length ?? 0) > 1 ? inv.schedule![inv.schedule!.length - 1] : null;
+    if (lastPay?.due && /^\d{4}-\d{2}-\d{2}$/.test(lastPay.due)) balanceDue = `no later than ${longDate(lastPay.due)}`;
     const payment = settings.zelle ? `Send Zelle payments to ${settings.zelle}${settings.zelleName ? ` (${settings.zelleName})` : ""}, with your name in the memo.` : "We will share our Zelle details in your client portal.";
     const inFull = !(inv.retainer > 0 && inv.retainer < inv.total); // no retainer set = full fee due when they sign
     const paymentTerms = inFull
