@@ -18,7 +18,7 @@ export default async function Receipts({ params }: { params: Promise<{ slug: str
       <div className="rc-tools"><Link href={`/p/${slug}`}>&larr; Back to your portal</Link></div>
       <div className="rc-list">
         <h1>Your receipts</h1>
-        {list.length === 0 && <p style={{ color: "#8a786c" }}>Receipts appear here after each payment is received.</p>}
+        {list.length === 0 && <p style={{ color: "#6e5e53" }}>Receipts appear here after each payment is received.</p>}
         {list.map((p) => (
           <Link key={p.id} href={`/p/${slug}/receipts/${p.id}`} className="rc-row">
             <span><strong>{p.description}</strong><br /><span className="muted">{shortDate(p.date)} · {p.method} · No. {receiptNumber(p)}</span></span>

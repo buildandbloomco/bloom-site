@@ -6,6 +6,7 @@
   --espresso: #2c1b13;    /* body text, dark panels */
   --sage-ink: #4c5c4c;    /* service titles */
   --gold: #deb547;        /* underlines, pills */
+  --gold-deep: #9c7a20;   /* gold numbers on light backgrounds, readable */
   --cream: #f4efe7;       /* page background */
   --ivory: #fffdf8;       /* cards */
   --tan: #d6c6b4;         /* arches, soft blocks */
@@ -119,6 +120,8 @@ textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
 input:focus, select:focus, textarea:focus, .btn:focus-visible, a:focus-visible, .choice:focus-within {
   outline: 3px solid rgba(222, 181, 71, 0.75); outline-offset: 2px; border-color: var(--rust);
 }
+/* Every other clickable thing shows where keyboard focus is */
+button:focus-visible, summary:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
 .hint { font-weight: 400; font-size: 0.85rem; color: var(--muted); }
 .error-text { color: #9b2317; font-size: 0.95rem; }
 .ok-text { color: var(--ok); font-size: 0.95rem; }
@@ -335,7 +338,7 @@ a.chip { text-decoration: none; display: inline-block; }
 .lane ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .lane .foot { margin-top: auto; padding-top: 8px; }
 .pillar { display: flex; flex-direction: column; gap: 10px; }
-.pillar .num { font-family: var(--display); font-weight: 700; font-size: 3rem; line-height: 1; color: var(--gold); }
+.pillar .num { font-family: var(--display); font-weight: 700; font-size: 3rem; line-height: 1; color: var(--gold-deep); }
 .module { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 22px; align-items: start; }
 .module .num { font-family: var(--display); font-weight: 700; font-size: 3.4rem; line-height: 1; color: var(--rust); }
 @media (max-width: 600px) { .module { grid-template-columns: 1fr; gap: 8px; } }

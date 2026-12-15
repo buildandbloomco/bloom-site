@@ -6,7 +6,7 @@ export default function PortalTop({ slug, brand, title }: { slug: string; brand:
   return (
     <header className="topbar">
       <div className="wrap">
-        <Link href={`/p/${slug}`} className="brandmark" style={{ textDecoration: "none", color: "inherit" }}>
+        <Link href={`/p/${slug}`} className="brandmark" aria-label="Your portal home" style={{ textDecoration: "none", color: "inherit" }}>
           <img src="/logo.png" alt="" style={{ width: 40, height: 44 }} />
           <span>{brand.toUpperCase()}</span>
         </Link>

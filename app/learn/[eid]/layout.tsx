@@ -12,7 +12,7 @@ export default async function LearnLayout({ children, params }: { children: Reac
     <>
       <header className="topbar no-print">
         <div className="wrap">
-          <Link href={`/learn/${eid}`} className="brandmark" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link href={`/learn/${eid}`} className="brandmark" aria-label="Course home" style={{ textDecoration: "none", color: "inherit" }}>
             <img src="/logo.png" alt="" style={{ width: 40, height: 44 }} />
             <span className="learn-title">{course.title.toUpperCase()}</span>
           </Link>

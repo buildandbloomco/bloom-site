@@ -185,7 +185,7 @@ export default async function Portal({
       <Ribbon />
       <header className="topbar">
         <div className="wrap">
-          <a href="#top" className="brandmark" style={{ textDecoration: "none", color: "inherit" }}>
+          <a href="#top" className="brandmark" aria-label="Back to the top" style={{ textDecoration: "none", color: "inherit" }}>
             <img src="/logo.png" alt="" style={{ width: 40, height: 44 }} />
             <span>{settings.brandName.toUpperCase()}</span>
           </a>

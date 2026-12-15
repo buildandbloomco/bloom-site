@@ -14,7 +14,7 @@ export default async function LibraryLayout({ children }: { children: React.Reac
     <>
       <header className="topbar no-print">
         <div className="wrap">
-          <Link href="/library" className="brandmark" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link href="/library" className="brandmark" aria-label="Library home" style={{ textDecoration: "none", color: "inherit" }}>
             <img src="/logo.png" alt="" style={{ width: 40, height: 44 }} />
             <span className="learn-title">THE WELLNESS LIBRARY</span>
           </Link>

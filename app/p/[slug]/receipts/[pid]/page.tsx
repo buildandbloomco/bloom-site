@@ -35,7 +35,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ slug: 
         </div>
         <div className="rc-rule" />
         <div className="rc-meta">
-          <div><div className="k">Received from</div><div className="v">{r.billedTo}{r.contact && r.contact !== r.billedTo ? <><br /><span style={{ color: "#8a786c" }}>{r.contact}</span></> : null}</div></div>
+          <div><div className="k">Received from</div><div className="v">{r.billedTo}{r.contact && r.contact !== r.billedTo ? <><br /><span style={{ color: "#6e5e53" }}>{r.contact}</span></> : null}</div></div>
           <div><div className="k">Date paid</div><div className="v">{shortDate(r.payment.date)}</div></div>
           <div><div className="k">Paid by</div><div className="v">{r.payment.method}</div></div>
         </div>
@@ -45,7 +45,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ slug: 
         </div>
         {pkg && (
           <>
-            <div className="k" style={{ fontSize: "0.66rem", letterSpacing: "0.26em", textTransform: "uppercase", fontWeight: 600, color: "#8a786c", marginBottom: 6 }}>Your account</div>
+            <div className="k" style={{ fontSize: "0.66rem", letterSpacing: "0.26em", textTransform: "uppercase", fontWeight: 600, color: "#6e5e53", marginBottom: 6 }}>Your account</div>
             <ul className="rc-lines">
               <li><span>Total investment</span><span>{money(r.total)}</span></li>
               <li><span>Paid to date, including this payment</span><span>{money(r.paidToDate)}</span></li>

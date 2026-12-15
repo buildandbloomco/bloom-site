@@ -95,7 +95,7 @@ export default function BookingPicker({ days, mode, minutes, title, where, eid, 
             </div>
           )}
         </div>
-        <div className="book-month" role="grid" aria-label={monthLabel}>
+        <div className="book-month" role="group" aria-label={monthLabel}>
           {WEEK.map((w) => <span key={w} className="book-wd" aria-hidden="true">{w}</span>)}
           {monthCells(y, m).map((d, i) =>
             d ? (

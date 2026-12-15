@@ -19,7 +19,7 @@ export default async function Home() {
     <main className="gate">
       <Ribbon />
       <header className="gate-head">
-        <a href="/" className="brandmark" style={{ textDecoration: "none" }}>
+        <a href="/" className="brandmark" aria-label="Build &amp; Bloom Collective home" style={{ textDecoration: "none" }}>
           <img src="/logo.png" alt="" />
           <span>{s.brandName.toUpperCase()}</span>
         </a>
