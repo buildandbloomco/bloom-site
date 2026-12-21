@@ -41,6 +41,7 @@ import { migrateGuestPasses } from "@/lib/guest-migrate";
 import { getSuite } from "@/lib/suite";
 import { isEventService } from "@/lib/eventplan-def";
 import SuiteHome from "@/components/suite/SuiteHome";
+import { getNotebook, openPrompts } from "@/lib/notebook";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your Portal", robots: { index: false, follow: false } };
@@ -146,6 +147,7 @@ export default async function Portal({
   const myGuides = GUIDES.filter((g) => (client.guideSlugs ?? ["client-guidebook"]).includes(g.slug));
   const isActive = client.status === "active" || client.status === "completed";
   const gettingStarted = !isActive;
+  const nbAsk = gated ? [] : openPrompts(await getNotebook(client.id));
   const needs: Need[] = [];
   const soonPayD = new Date(`${today}T12:00:00Z`); soonPayD.setUTCDate(soonPayD.getUTCDate() + 14);
   const soonPay = soonPayD.toISOString().slice(0, 10);
@@ -163,6 +165,7 @@ export default async function Portal({
   const dueTasks = plan.enabled ? plan.tasks.filter((t) => t.owner === "client" && t.status !== "done" && t.due && t.due <= soon.toISOString().slice(0, 10)).sort((a, b) => a.due.localeCompare(b.due)) : [];
   for (const t of dueTasks.slice(0, 2)) needs.push({ label: t.title, detail: t.due < today ? `Was due ${shortDate(t.due)}` : `Due ${shortDate(t.due)}`, href: `/p/${slug}/plan`, cta: "Open" });
   if (dueTasks.length > 2) needs.push({ label: `${dueTasks.length - 2} more ${dueTasks.length - 2 === 1 ? "task" : "tasks"} due soon`, href: `/p/${slug}/plan`, cta: "See all" });
+  if (nbAsk.length) needs.push({ label: nbAsk.length === 1 ? "Jadon left you a question in your notebook" : `Jadon left you ${nbAsk.length} questions in your notebook`, detail: nbAsk[0].text.length > 90 ? nbAsk[0].text.slice(0, 88) + "…" : nbAsk[0].text, href: `/p/${slug}/notebook`, cta: "Write" });
   const upSession = plan.enabled ? plan.sessions.filter((x) => x.status !== "done" && x.date && x.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0] : undefined;
   const upAppt = myAppts[0];
   const nextUp: NextUp | null = upSession && (!upAppt || upSession.date <= upAppt.date)
@@ -174,6 +177,7 @@ export default async function Portal({
     fin.enabled ? ["Money", `/p/${slug}/money`] : null,
     holdPay ? ["Your proposal", `/p/${slug}/proposal`] : null,
     myCourses.length ? ["Courses", "#courses"] : null,
+    gated ? null : ["Notebook", `/p/${slug}/notebook`],
     ["Files", "#files"],
     ["Books & Tools", "#books-tools"],
     client.showBooking ? ["Book", "#book"] : null,

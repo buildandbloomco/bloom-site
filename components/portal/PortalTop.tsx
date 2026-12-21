@@ -14,6 +14,7 @@ export default function PortalTop({ slug, brand, title }: { slug: string; brand:
           <Link href={`/p/${slug}`}>Portal home</Link>
           <Link href={`/p/${slug}/plan`} aria-current={title === "plan" ? "page" : undefined}>Strategy plan</Link>
           <Link href={`/p/${slug}/assessment`} aria-current={title === "assessment" ? "page" : undefined}>Assessment</Link>
+          <Link href={`/p/${slug}/notebook`} aria-current={title === "notebook" ? "page" : undefined}>Notebook</Link>
         </nav>
         <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
           <Link href={`/p/${slug}`} className="btn btn-sm btn-ghost">&larr; Portal</Link>

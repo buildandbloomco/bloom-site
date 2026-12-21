@@ -29,6 +29,8 @@ import { GUIDES } from "@/lib/guides";
 import ZelleConfirm from "@/components/admin/ZelleConfirm";
 import { listNotices } from "@/lib/paynotices";
 import PrivateNotes from "@/components/admin/PrivateNotes";
+import NotebookAdmin from "@/components/admin/NotebookAdmin";
+import { getNotebook, sharedView } from "@/lib/notebook";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,7 @@ export default async function ClientDesk({ params }: { params: Promise<{ id: str
   const build = await getBuild(id);
   const eventPlan = await getEventPlan(id);
   const fin = await getFin(id);
+  const notebook = sharedView(await getNotebook(id));
   const zelle = (await listNotices(id)).filter((n) => n.status === "pending");
   const courses = (await Promise.all(enrollments.map(async (e) => ({ e, c: await getCourse(e.courseId) })))).filter((x) => x.c);
   const upcoming = appts.filter((a) => a.clientId === id && a.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 3);
@@ -117,6 +120,11 @@ export default async function ClientDesk({ params }: { params: Promise<{ id: str
               <ScoreTrend series={scores} compact />
             </section>
           )}
+
+          <section className="panel" style={notebook.entries.length ? { borderTopColor: "var(--gold)" } : undefined}>
+            <h3>Their notebook</h3>
+            <NotebookAdmin clientId={id} initial={notebook} sessions={plan.sessions.map((s) => ({ id: s.id, title: s.title || "Session", date: s.date }))} />
+          </section>
 
           <section className="panel" style={agreements.some((a) => a.status === "sent") ? { borderTopColor: "var(--gold)" } : undefined}>
             <h3>Proposal and agreements</h3>
