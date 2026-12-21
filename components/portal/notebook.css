@@ -29,7 +29,7 @@
     linear-gradient(90deg, transparent 47px, rgba(180, 99, 62, 0.55) 47px, rgba(180, 99, 62, 0.55) 49px, transparent 49px),
     repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--rule) - 1px), rgba(122, 102, 84, 0.22) calc(var(--rule) - 1px), rgba(122, 102, 84, 0.22) var(--rule));
   background-attachment: local;
-  background-position: 0 -0.42em;
+  background-position: 0 -0.08em;
   width: calc(100% + 56px); max-width: none; box-sizing: border-box; padding-top: 0.3em; padding-right: 28px;
 }
 .nb-title:focus, .nb-body:focus { outline: none; box-shadow: none; border-color: var(--rust); }
