@@ -173,11 +173,11 @@ export default async function Portal({
     : upAppt ? { title: upAppt.title || "Session", when: `${longDate(upAppt.date)}${upAppt.start ? ` at ${fmtTime(upAppt.start)} ET` : ""}`, joinUrl: upAppt.link || undefined } : null;
   const nav = [
     hasWorkspace && plan.enabled ? ["Sessions", `/p/${slug}/plan`] : null,
+    gated ? null : ["Notebook", `/p/${slug}/notebook`],
     build.enabled ? ["Your build", `/p/${slug}/build`] : null,
     fin.enabled ? ["Money", `/p/${slug}/money`] : null,
     holdPay ? ["Your proposal", `/p/${slug}/proposal`] : null,
     myCourses.length ? ["Courses", "#courses"] : null,
-    gated ? null : ["Notebook", `/p/${slug}/notebook`],
     ["Files", "#files"],
     ["Books & Tools", "#books-tools"],
     client.showBooking ? ["Book", "#book"] : null,
