@@ -322,7 +322,7 @@ const BREATH_INCLUDES = [
   "A first look at The Reset Circle community and what's coming next",
 ];
 const BREATH_NEXT = [
-  "The class time, address, parking, and what to bring will be emailed to you before the class.",
+  "The address, parking, and what to bring will be emailed to you before the class.",
   "Wear comfortable clothes you can sit and breathe in. Bring a blanket or cushion if you like one.",
   "New to breathwork? Perfect. Every part is guided, and you can rest at any point.",
 ];
@@ -333,7 +333,7 @@ export const RESET_BREATH: EventOffer = {
   access: "guest",
   giftable: true,
   headline: "Reset Circle Breath: your introduction to the circle",
-  details: "Saturday, January 16, 2027 · About 90 minutes, time to be announced · Peace on the Pond",
+  details: "Saturday, January 16, 2027 · 11:00 AM to 2:00 PM · Peace on the Pond",
   endsAt: "2027-01-15T18:00:00-05:00",
   intro: "Build & Bloom Collective x Peace on the Pond present Reset Circle Breath, the first gathering of The Reset Circle. A gentle, guided breath class for women who carry a lot, offered as an introductory gift to our community. Pay what you can. The suggested price is $35, and no one is turned away for choosing a lower seat. No experience needed.",
   open: true,
