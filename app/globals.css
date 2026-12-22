@@ -613,3 +613,9 @@ label.row input[type="checkbox"], label.row input[type="radio"] { accent-color: 
 @media (min-width: 1241px) { .site-header .brandmark { flex-shrink: 0; } .site-header .wrap { gap: 40px; } }
 .site-nav a.link, .site-nav .nav-drop-btn { display: inline-flex; align-items: center; line-height: 1.2; }
 @media (max-width: 1520px) and (min-width: 1241px) { .site-nav .nav-drop-btn, .site-nav .nav-login { letter-spacing: 0.1em; font-size: 0.88rem; } }
+/* Footer: the email stays on one line */
+.site-footer .cols { grid-template-columns: 1.3fr 1fr 0.8fr 1.5fr; }
+.site-footer a[href^="mailto:"] { white-space: nowrap; }
+@media (max-width: 1100px) and (min-width: 821px) { .site-footer a[href^="mailto:"] { font-size: 0.9em; } }
+@media (max-width: 820px) { .site-footer .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .site-footer .cols { grid-template-columns: minmax(0, 1fr); } }
