@@ -587,3 +587,29 @@ label.row input[type="checkbox"], label.row input[type="radio"] { accent-color: 
 /* Shared notebook pages in the admin meeting view */
 .nb-shared { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--ivory); }
 .nb-shared summary { cursor: pointer; }
+/* Simpler main menu: grouped dropdowns, one button, a quiet log-in link */
+.site-nav { gap: 30px; }
+.site-nav .nav-drop { position: relative; }
+.site-nav .nav-drop-btn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: var(--espresso); font-size: 0.92rem; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.site-nav .nav-caret { font-size: 0.7em; transition: transform 0.15s; }
+.site-nav .nav-drop:hover .nav-drop-btn, .site-nav .nav-drop:focus-within .nav-drop-btn { color: var(--rust); }
+.site-nav .nav-drop:hover .nav-caret, .site-nav .nav-drop:focus-within .nav-caret { transform: rotate(180deg); }
+.site-nav .nav-drop-menu { position: absolute; top: 100%; left: -18px; padding-top: 14px; display: none; min-width: 250px; z-index: 40; }
+.site-nav .nav-drop:hover .nav-drop-menu, .site-nav .nav-drop:focus-within .nav-drop-menu { display: block; }
+.site-nav .nav-drop-menu::before { content: ""; position: absolute; inset: 14px 0 0; background: var(--ivory); border: 1px solid var(--line); border-top: 3px solid var(--mocha); border-radius: 14px; box-shadow: var(--shadow); }
+.site-nav .nav-drop-menu a { position: relative; display: block; padding: 11px 18px; color: var(--espresso); text-decoration: none; font-size: 0.95rem; white-space: nowrap; }
+.site-nav .nav-drop-menu a:first-child { margin-top: 8px; }
+.site-nav .nav-drop-menu a:last-child { margin-bottom: 8px; }
+.site-nav .nav-drop-menu a:hover, .site-nav .nav-drop-menu a:focus-visible { color: var(--rust); background: var(--cream); }
+.site-nav .nav-end { display: inline-flex; align-items: center; gap: 18px; margin-left: 10px; }
+.site-nav .nav-login { color: var(--espresso); font-size: 0.88rem; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.site-nav .nav-login:hover { color: var(--rust); text-decoration: underline; text-underline-offset: 6px; text-decoration-color: var(--gold); }
+@media (max-width: 1520px) and (min-width: 1241px) { .site-nav { gap: 26px; } .site-header .brandmark span { display: inline; } }
+@media (max-width: 1240px) { .mobile-nav .panel-group { display: flex; flex-direction: column; padding: 6px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 4px 0; }
+  .mobile-nav .panel-head { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rust); font-weight: 700; padding: 8px 12px 2px; }
+  .mobile-nav .panel-group a { text-transform: none !important; letter-spacing: 0.02em !important; font-size: 1rem !important; padding: 9px 12px 9px 20px !important; } }
+/* The scrolling ribbon moves more slowly, so it reads as calm */
+.ribbon span { animation-duration: 120s; }
+@media (min-width: 1241px) { .site-header .brandmark { flex-shrink: 0; } .site-header .wrap { gap: 40px; } }
+.site-nav a.link, .site-nav .nav-drop-btn { display: inline-flex; align-items: center; line-height: 1.2; }
+@media (max-width: 1520px) and (min-width: 1241px) { .site-nav .nav-drop-btn, .site-nav .nav-login { letter-spacing: 0.1em; font-size: 0.88rem; } }
