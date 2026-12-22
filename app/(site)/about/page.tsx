@@ -41,12 +41,14 @@ export default async function About() {
               workplaces that hold them too.
             </p>
           </div>
-          <FounderArch />
+          <FounderArch pill="Psychology of Care" logoOnly />
         </div>
       </section>
 
       <section className="section">
-        <div className="wrap narrow stack" style={{ gap: 20, fontSize: "1.12rem" }}>
+        <div className="wrap founder-bio">
+          <FounderArch />
+          <div className="stack" style={{ gap: 20, fontSize: "1.12rem" }}>
           <p className="eyebrow">The founder</p>
           <h2 style={{ textTransform: "none", letterSpacing: 0 }}>Jadon Thomas</h2>
           <p className="small muted" style={{ letterSpacing: "0.14em", textTransform: "uppercase" }}>Organizational Wellness Strategist</p>
@@ -64,6 +66,7 @@ export default async function About() {
           <p>
             Build &amp; Bloom Collective is a Black-owned, woman-owned business based in Atlanta, Georgia.
           </p>
+        </div>
         </div>
       </section>
 
