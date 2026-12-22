@@ -70,7 +70,7 @@ export default async function EventWelcome({ params, searchParams }: { params: P
         {tier && (
           <div className="stack" style={{ gap: 8 }}>
             <h3 style={{ margin: 0 }}>What happens next</h3>
-            <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">{tier.next.map((n) => <li key={n}>{n}</li>)}</ol>
+            <ol style={{ margin: 0, paddingLeft: 20 }} className="stack">{tier.next.map((n) => <li key={n}>{n.split(/(\/event\/[a-z0-9-]+)/).map((part, i) => (/^\/event\/[a-z0-9-]+$/.test(part) ? <a key={i} href={part}>this page</a> : part))}</li>)}</ol>
           </div>
         )}
         <p className="small muted">Questions? <a href={`mailto:${s.email}`}>{s.email}</a>{s.phone ? ` · ${s.phone}` : ""}</p>

@@ -242,7 +242,9 @@ DEFAULT_EVENTS.push(
   },
 );
 
-// In-person day of rest and reset at Peace on the Pond, open to the public
+// In-person day of rest and reset at Peace on the Pond, open to the public.
+// The Reset Circle is a community presented by Build & Bloom Collective x Peace on the Pond: low-ticket classes, high-ticket retreats.
+export const PRESENTED = "Build & Bloom Collective x Peace on the Pond";
 export const RESET_CIRCLE: EventOffer = {
   slug: "reset-circle",
   name: "The Reset Circle",
@@ -250,16 +252,16 @@ export const RESET_CIRCLE: EventOffer = {
   giftable: true,
   access: "guest",
   guideSlugs: ["right-yes"],
-  libraryUntil: "2027-04-16",
-  headline: "The Reset Circle: a first quarter reset",
-  details: "Saturday, January 16, 2027 · 10:00 AM to 4:00 PM · Peace on the Pond",
-  endsAt: "2027-01-15T18:00:00-05:00",
-  intro: "Start the new year slowly, on purpose. A quiet day on the 10-acre Peace on the Pond estate to rest, reconnect with yourself and other women, let go of what last year asked of you, and leave rooted in your one priority for the first quarter. Built around the Collective Connection Experience, with a sound bath, a mirror affirmation practice, and take-home gifts for every guest. Low pressure, no experience needed. Full itinerary coming soon.",
+  libraryUntil: "2027-04-30",
+  headline: "The Reset Circle Retreat: a first quarter reset",
+  details: "Saturday, January 30, 2027 · 10:00 AM to 4:00 PM · Peace on the Pond",
+  endsAt: "2027-01-29T18:00:00-05:00",
+  intro: "Build & Bloom Collective x Peace on the Pond present the Reset Circle Retreat. Start the new year slowly, on purpose. A quiet day on the 10-acre Peace on the Pond estate to rest, reconnect with yourself and other women, let go of what last year asked of you, and leave rooted in your one priority for the first quarter. Built around the Collective Connection Experience, with a sound bath, a mirror affirmation practice, and take-home gifts for every guest. Low pressure, no experience needed. Full itinerary coming soon.",
   open: true,
   active: true,
   tiers: [{
     id: "seat", name: "Your seat", tagline: "A full day of rest and reset, in person. Only 20 seats.", price: 197,
-    early: { price: 157, until: "2026-12-31T23:59:00-05:00" },
+    early: { price: 157, until: "2027-01-16T23:59:00-05:00" },
     includes: [
       "A quiet morning to slow down and arrive",
       "A sound bath with sound bowls",
@@ -290,8 +292,8 @@ DEFAULT_EVENTS.push({
   slug: "reset-guests",
   name: "The Reset Circle",
   headline: "Your next step, guest pricing",
-  details: "For Reset Circle guests · through Saturday, January 23",
-  endsAt: "2027-01-23T23:59:00-05:00",
+  details: "For Reset Circle Retreat guests · through Saturday, February 6",
+  endsAt: "2027-02-06T23:59:00-05:00",
   intro: "You named your one priority. Now let's turn it into a real plan for the first 90 days of 2027, together.",
   active: true,
   tiers: [{
@@ -305,11 +307,60 @@ DEFAULT_EVENTS.push({
     serviceIds: ["addon-intensive"], agreement: true, featured: true, spots: 8, pool: "reset-intensive-2026",
     next: [
       "Sign your short service agreement at the top of your portal.",
-      "Book your Intensive from your portal. Sessions run in late January and February.",
+      "Book your Intensive from your portal. Sessions run in February and March.",
       "Bring your One Priority card from the Reset Circle.",
     ],
   }],
 });
+
+// The first Reset Circle class: a pay-what-you-can breath class, the low-ticket way into the community
+const BREATH_INCLUDES = [
+  "Guided breathwork for beginners. Go at your own pace and do what you can",
+  "A short grounding practice to arrive and settle in",
+  "A quiet reflection to name what you want more of in 2027",
+  "Warm tea and time to connect with the women in the circle",
+  "A first look at The Reset Circle community and what's coming next",
+];
+const BREATH_NEXT = [
+  "The class time, address, parking, and what to bring will be emailed to you before the class.",
+  "Wear comfortable clothes you can sit and breathe in. Bring a blanket or cushion if you like one.",
+  "New to breathwork? Perfect. Every part is guided, and you can rest at any point.",
+];
+export const RESET_BREATH: EventOffer = {
+  slug: "reset-breath",
+  name: "Reset Circle Breath",
+  image: "/events/reset-circle.jpg",
+  access: "guest",
+  giftable: true,
+  headline: "Reset Circle Breath: your introduction to the circle",
+  details: "Saturday, January 16, 2027 · About 90 minutes, time to be announced · Peace on the Pond",
+  endsAt: "2027-01-15T18:00:00-05:00",
+  intro: "Build & Bloom Collective x Peace on the Pond present Reset Circle Breath, the first gathering of The Reset Circle. A gentle, guided breath class for women who carry a lot, offered as an introductory gift to our community. Pay what you can. The suggested price is $35, and no one is turned away for choosing a lower seat. No experience needed.",
+  open: true,
+  active: true,
+  tiers: [
+    { id: "full", name: "Full seat", tagline: "The suggested price. Includes guest pricing on the Reset Circle Retreat.", price: 35, featured: true,
+      includes: [...BREATH_INCLUDES, "Full-seat bonus: keep the $157 early-bird price on the Jan 30 Reset Circle Retreat, even after it ends"],
+      serviceIds: [], agreement: false, spots: 20, pool: "reset-breath-jan-2027",
+      next: [...BREATH_NEXT, "Your full-seat bonus: save your Jan 30 Reset Circle Retreat seat at $157 on /event/reset-retreat-guest using the code BREATH."] },
+    { id: "supported", name: "Supported seat", tagline: "Pay a little less, receive the same class.", price: 20,
+      includes: BREATH_INCLUDES, serviceIds: [], agreement: false, spots: 20, pool: "reset-breath-jan-2027", next: BREATH_NEXT },
+    { id: "community", name: "Community seat", tagline: "For when money is tight. You belong here too.", price: 10,
+      includes: BREATH_INCLUDES, serviceIds: [], agreement: false, spots: 20, pool: "reset-breath-jan-2027", next: BREATH_NEXT },
+  ],
+};
+DEFAULT_EVENTS.push(RESET_BREATH);
+
+// Private: full-seat breath class guests keep the $157 retreat price after the early bird ends (code BREATH)
+export const RESET_RETREAT_GUEST: EventOffer = {
+  ...RESET_CIRCLE,
+  slug: "reset-retreat-guest",
+  name: "The Reset Circle Retreat",
+  headline: "The Reset Circle Retreat, breath class guest price",
+  open: false,
+  tiers: [{ ...RESET_CIRCLE.tiers[0], id: "breath-guest", name: "Breath class guest seat", tagline: "Your full-seat thank-you: the early-bird price, held for you.", price: 157, early: undefined }],
+};
+DEFAULT_EVENTS.push(RESET_RETREAT_GUEST);
 
 export const eventOpen = (e: EventOffer, now = Date.now()) => e.active !== false && now < new Date(e.endsAt).getTime();
 /** The price a guest pays right now */

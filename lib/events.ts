@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { kv } from "./kv";
 import { GUIDES } from "./guides";
 import { normalizeCode, safeEqual, sign, verify } from "./crypto";
-import { DEFAULT_EVENTS, RESET_CIRCLE, eventOpen, type EventOffer, type EventTier } from "./event-def";
+import { DEFAULT_EVENTS, RESET_BREATH, RESET_CIRCLE, RESET_RETREAT_GUEST, eventOpen, type EventOffer, type EventTier } from "./event-def";
 
 /** An event as stored: the guest-facing offer plus its room code, which never leaves the server except to admin */
 export interface StoredEvent extends EventOffer { code: string }
@@ -14,6 +14,25 @@ const KEY = "bb:events";
 export async function listEvents(): Promise<StoredEvent[]> {
   const saved = await kv().get<StoredEvent[]>(KEY);
   if (saved) {
+    // One time: the Reset Circle becomes a community (Build & Bloom Collective x Peace on the Pond).
+    // The retreat moves to Jan 30 with the early bird through Jan 16, and the Jan 16 breath class and its private full-seat offer are added.
+    // Only the date, early-bird deadline, and wording move; your prices and seat counts stay as you set them.
+    if (!(await kv().get("bb:events:mig:community1"))) {
+      let next = saved.map((e) => {
+        if (e.slug === "reset-circle") return { ...e, headline: RESET_CIRCLE.headline, details: RESET_CIRCLE.details, endsAt: RESET_CIRCLE.endsAt, libraryUntil: RESET_CIRCLE.libraryUntil,
+          intro: e.intro.startsWith("Build & Bloom Collective x") ? e.intro : `Build & Bloom Collective x Peace on the Pond present the Reset Circle Retreat. ${e.intro}`,
+          tiers: e.tiers.map((t) => (t.early ? { ...t, early: { ...t.early, until: RESET_CIRCLE.tiers[0].early!.until } } : t)) };
+        if (e.slug === "reset-guests") return { ...e, endsAt: "2027-02-06T23:59:00-05:00", details: "For Reset Circle Retreat guests · through Saturday, February 6", tiers: e.tiers.map((t) => ({ ...t, next: t.next.map((n) => n.replace("Sessions run in late January and February.", "Sessions run in February and March.")) })) };
+        return e;
+      });
+      const retreat = next.find((e) => e.slug === "reset-circle");
+      const add: StoredEvent[] = [];
+      if (!next.some((e) => e.slug === "reset-breath")) add.push({ ...RESET_BREATH, code: "BREATH" });
+      if (!next.some((e) => e.slug === "reset-retreat-guest")) add.push({ ...RESET_RETREAT_GUEST, ...(retreat ? { intro: retreat.intro, image: retreat.image, tiers: [{ ...retreat.tiers[0], id: "breath-guest", name: "Breath class guest seat", tagline: RESET_RETREAT_GUEST.tiers[0].tagline, price: 157, early: undefined }] } : {}), code: "BREATH" });
+      next = [...next, ...add];
+      await kv().set(KEY, next); saved.splice(0, saved.length, ...next);
+      await kv().set("bb:events:mig:community1", true);
+    }
     // One time: Reset Circle guests get the Wellness Library through April 16, 2027 (90 days after the event)
     if (!(await kv().get("bb:events:mig:library1"))) {
       const LIB = RESET_CIRCLE.tiers[0].includes.find((x) => x.startsWith("Free access to the Wellness Library"))!;
@@ -176,7 +195,7 @@ export async function listEvents(): Promise<StoredEvent[]> {
     }
     return saved;
   }
-  return DEFAULT_EVENTS.map((e) => ({ ...e, active: e.active !== false, code: process.env[`EVENT_CODE_${e.slug.toUpperCase()}`] || (e.slug === "reset-guests" ? "RESET" : "BLOOM") }));
+  return DEFAULT_EVENTS.map((e) => ({ ...e, active: e.active !== false, code: process.env[`EVENT_CODE_${e.slug.toUpperCase()}`] || (e.slug === "reset-guests" ? "RESET" : e.slug.startsWith("reset-breath") || e.slug === "reset-retreat-guest" ? "BREATH" : "BLOOM") }));
 }
 export async function saveEvents(list: StoredEvent[]) { await kv().set(KEY, list); }
 export async function getEvent(slug: string): Promise<StoredEvent | null> {

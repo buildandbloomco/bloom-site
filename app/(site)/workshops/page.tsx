@@ -37,7 +37,8 @@ export default async function Workshops() {
   const upcoming = workshops.filter((l) => !l.date || l.date >= today);
   const products = items.filter((l) => l.kind !== "workshop");
   // Public workshops with registration on this site
-  const live = (await listEvents()).filter((e) => e.open && eventOpen(e));
+  // Soonest first, by when registration closes
+  const live = (await listEvents()).filter((e) => e.open && eventOpen(e)).sort((a, b) => a.endsAt.localeCompare(b.endsAt));
 
   return (
     <>
