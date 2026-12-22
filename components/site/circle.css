@@ -1,0 +1,16 @@
+/* The Reset Circle page */
+.circle-hero .lede { max-width: 640px; }
+.circle-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.circle-event { display: flex; flex-direction: column; gap: 10px; border-top: 3px solid var(--rust); }
+.circle-event h3 { font-size: 1.45rem; margin: 0; }
+.circle-when { font-weight: 600; color: var(--ink, #241812); margin: 0; }
+.circle-event .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.circle-num { font-family: var(--serif); font-size: 2.2rem; line-height: 1; color: var(--gold-deep); }
+.circle-join { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.circle-form { display: grid; gap: 12px; }
+.circle-form label { display: grid; gap: 6px; font-weight: 600; font-size: 0.9rem; }
+.circle-form button { justify-self: start; }
+.circle-faq { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.circle-faq summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 820px) { .circle-join { grid-template-columns: 1fr; } }
+.circle-form input { width: 100%; min-height: 48px; }

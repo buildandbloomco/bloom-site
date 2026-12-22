@@ -47,7 +47,7 @@ async function sendDay(r: Reader, n: number, origin: string): Promise<boolean> {
     body: `Hi ${firstName(r.name) || "friend"},\n\n${d.body}`,
     list: [`Today in your journal: ${d.today}`],
     buttons: last
-      ? [{ label: "Upcoming retreats", url: "/workshops" }, { label: "The Wellness Library", url: "/wellness-library" }, { label: "Talk with Jadon", url: "/contact" }]
+      ? [{ label: "The Reset Circle", url: "/reset-circle" }, { label: "The Wellness Library", url: "/wellness-library" }, { label: "Talk with Jadon", url: "/contact" }]
       : [{ label: "Practices and printables", url: "/bloom-again" }],
     signoff: "With care,\nJadon",
     unsubscribeUrl,

@@ -202,7 +202,7 @@ export default async function Home() {
                 </article>
               ))}
             </div>
-            <div style={{ marginTop: 28 }}><Link className="btn btn-ghost" href="/workshops">All workshops &amp; events</Link></div>
+            <div style={{ marginTop: 28 }}><Link className="btn btn-ghost" href="/reset-circle">The Reset Circle: gatherings &amp; retreats</Link></div>
           </div>
         </section>
       )}

@@ -21,7 +21,7 @@ export default function SiteFooter({ s }: { s: Settings }) {
             <Link href="/masterclass">Sustained Healer Masterclass</Link>
             <Link href="/courses">Courses</Link>
             <Link href="/wellness-library">Wellness Library</Link>
-            <Link href="/workshops">Workshops & events</Link>
+            <Link href="/reset-circle">The Reset Circle</Link>
             <Link href="/shop">Shop</Link>
             <Link href="/guides">Free guides &amp; tools</Link>
             <a {...bookProps(s)}>Book a free consult</a>

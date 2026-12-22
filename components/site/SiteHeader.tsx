@@ -7,7 +7,7 @@ export const NAV: [string, string][] = [
   ["Systems", "/systems"],
   ["Masterclass", "/masterclass"],
   ["Courses", "/courses"],
-  ["Events", "/workshops"],
+  ["Reset Circle", "/reset-circle"],
   ["Shop", "/shop"],
   ["Contact", "/contact"],
 ];

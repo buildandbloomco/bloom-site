@@ -112,7 +112,7 @@ export default function BloomAgain() {
             <article className="card stack" style={{ gap: 12 }}>
               <h3 style={{ margin: 0 }}>Rest and reset, in person</h3>
               <p className="small" style={{ margin: 0 }}>Retreats and workshops at Peace on the Pond, a 10-acre estate, for women who need a day to slow down and come back to themselves.</p>
-              <a className="btn btn-ghost" href="/workshops" style={{ alignSelf: "flex-start" }}>See what&rsquo;s coming up</a>
+              <a className="btn btn-ghost" href="/reset-circle" style={{ alignSelf: "flex-start" }}>See what&rsquo;s coming up</a>
             </article>
             <article className="dark-card stack" style={{ gap: 12 }}>
               <h3 style={{ margin: 0, color: "var(--gold)" }}>The Wellness Library</h3>
