@@ -62,7 +62,8 @@ export default async function ResetCircle() {
   return (
     <>
       <section className="page-hero circle-hero">
-        <div className="wrap">
+        <div className="wrap circle-hero-grid">
+          <div>
           <p className="eyebrow">Build &amp; Bloom Collective x Peace on the Pond present</p>
           <h1 style={{ marginTop: 16 }}>
             The Reset <span className="ink">Circle</span>
@@ -73,6 +74,9 @@ export default async function ResetCircle() {
             <a className="btn btn-dark" href="#gatherings">See upcoming gatherings</a>
             <a className="btn btn-ghost" href="#join">Stay in the circle</a>
           </div>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="circle-hero-img" src="/events/reset-circle.jpg" alt="Hands passing a ball of golden yarn during a Reset Circle gathering" width={1800} height={900} />
         </div>
       </section>
 
