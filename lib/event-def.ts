@@ -254,13 +254,13 @@ export const RESET_CIRCLE: EventOffer = {
   guideSlugs: ["right-yes"],
   libraryUntil: "2027-04-30",
   headline: "The Reset Circle Retreat: a first quarter reset",
-  details: "Saturday, January 30, 2027 · 10:00 AM to 4:00 PM · Peace on the Pond",
+  details: "Saturday, January 30, 2027 · 10:00 AM to 5:00 PM · Peace on the Pond",
   endsAt: "2027-01-29T18:00:00-05:00",
   intro: "Build & Bloom Collective x Peace on the Pond present the Reset Circle Retreat. Start the new year slowly, on purpose. A quiet day on the 10-acre Peace on the Pond estate to rest, reconnect with yourself and other women, let go of what last year asked of you, and leave rooted in your one priority for the first quarter. Built around the Collective Connection Experience, with a sound bath, a mirror affirmation practice, and take-home gifts for every guest. Low pressure, no experience needed. Full itinerary coming soon.",
   open: true,
   active: true,
   tiers: [{
-    id: "seat", name: "Your seat", tagline: "A full day of rest and reset, in person. Only 20 seats.", price: 197,
+    id: "seat", name: "Your seat", tagline: "A full day of rest and reset, in person. Only 20 seats.", price: 222,
     early: { price: 157, until: "2027-01-16T23:59:00-05:00" },
     includes: [
       "A quiet morning to slow down and arrive",

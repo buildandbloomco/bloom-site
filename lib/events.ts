@@ -14,6 +14,16 @@ const KEY = "bb:events";
 export async function listEvents(): Promise<StoredEvent[]> {
   const saved = await kv().get<StoredEvent[]>(KEY);
   if (saved) {
+    // One time: the Jan 30 retreat runs 10 AM to 5 PM and the regular seat is $222 (early bird stays as set)
+    if (!(await kv().get("bb:events:mig:community2"))) {
+      const next = saved.map((e) => e.slug !== "reset-circle" ? e : {
+        ...e,
+        details: (e.details ?? "").replace("10:00 AM to 4:00 PM", "10:00 AM to 5:00 PM"),
+        tiers: e.tiers.map((t) => (t.id === "seat" && t.price === 197 ? { ...t, price: 222 } : t)),
+      });
+      await kv().set(KEY, next); saved.splice(0, saved.length, ...next);
+      await kv().set("bb:events:mig:community2", true);
+    }
     // One time: the Reset Circle becomes a community (Build & Bloom Collective x Peace on the Pond).
     // The retreat moves to Jan 30 with the early bird through Jan 16, and the Jan 16 breath class and its private full-seat offer are added.
     // Only the date, early-bird deadline, and wording move; your prices and seat counts stay as you set them.
