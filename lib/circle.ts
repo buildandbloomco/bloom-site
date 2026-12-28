@@ -16,12 +16,33 @@ const COOKIE = "bb_circle";
 const LINK_AGE = 5 * 365 * 24 * 3600;
 const COOKIE_AGE = 365 * 24 * 3600;
 
+const rawMembers = async () => Object.values(await kv().hgetall<CircleMember>(KEY)).sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
 export async function listMembers(): Promise<CircleMember[]> {
-  return Object.values(await kv().hgetall<CircleMember>(KEY)).sort((a, b) => b.joinedAt.localeCompare(a.joinedAt));
+  await backfillTicketHolders();
+  return rawMembers();
+}
+
+/** One time: everyone who already had a seat (paid, complimentary, or Zelle) joins the circle quietly, with no email */
+let backfilling = false;
+async function backfillTicketHolders(skip: Set<string> = new Set()) {
+  if (backfilling || (await kv().get("bb:circle:mig:tickets1"))) return;
+  backfilling = true;
+  try {
+    const { eventSummaries } = await import("./ledger");
+    const have = new Set(Object.values(await kv().hgetall<CircleMember>(KEY)).map((m) => m.email.toLowerCase()));
+    for (const s of await eventSummaries()) {
+      for (const g of s.guests.filter((x) => x.status !== "unpaid" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email || ""))) {
+        if (have.has(g.email.toLowerCase()) || skip.has(g.email.toLowerCase())) continue;
+        const m: CircleMember = { id: newId(), name: g.name, email: g.email.trim(), phone: g.phone || "", joinedAt: new Date().toISOString() };
+        await kv().hset(KEY, m.id, m); have.add(m.email.toLowerCase());
+      }
+    }
+    await kv().set("bb:circle:mig:tickets1", true);
+  } finally { backfilling = false; }
 }
 export async function findMember(email: string) {
   const e = email.trim().toLowerCase();
-  return (await listMembers()).find((m) => m.email.toLowerCase() === e) ?? null;
+  return (await rawMembers()).find((m) => m.email.toLowerCase() === e) ?? null;
 }
 /** Adds someone, or returns them if they already joined (filling in a missing phone number) */
 export async function addMember(name: string, email: string, phone: string): Promise<{ member: CircleMember; isNew: boolean }> {
@@ -74,4 +95,16 @@ export async function circleEvents(): Promise<(EventOffer & { when: ReturnType<t
     .filter((e) => e.open && eventOpen(e))
     .map((e) => ({ ...e, when: parseWhen(e.details) }))
     .sort((a, b) => (a.when?.date ?? a.endsAt).localeCompare(b.when?.date ?? b.endsAt));
+}
+
+/** Everyone with a ticket is in the circle. Adds them (and a gift recipient with an email) and sends the welcome once. */
+export async function joinFromTicket(people: { name: string; email: string }[]) {
+  const { sendMemberLink } = await import("./circle-email");
+  // The one-time catch-up skips these people, so a brand-new ticket holder still gets their welcome
+  await backfillTicketHolders(new Set(people.map((p) => (p.email || "").toLowerCase())));
+  for (const p of people) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email || "")) continue;
+    const { member, isNew } = await addMember(p.name || p.email.split("@")[0], p.email, "");
+    if (isNew) await sendMemberLink(member, true).catch(() => null);
+  }
 }

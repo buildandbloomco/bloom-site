@@ -48,6 +48,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (ev) { addEventBooks(c, ev); const { grantEventLibrary } = await import("@/lib/event-library"); await grantEventLibrary(c.id, ev); }
     }
     await saveClient(c);
+    if (n.event) { const { joinFromTicket } = await import("@/lib/circle"); await joinFromTicket([{ name: n.name || c.name, email: c.email }]).catch(() => null); }
     if (becameActive) await ensureAgreement(c, `${c.name} made their first payment.`);
     n.status = "confirmed"; n.amount = got;
     await saveNotices(id, list);

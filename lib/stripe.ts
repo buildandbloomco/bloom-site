@@ -90,6 +90,11 @@ export async function recordCheckoutSession(session: Stripe.Checkout.Session): P
     if (ev) { addEventBooks(client, ev); const { grantEventLibrary } = await import("./event-library"); await grantEventLibrary(client.id, ev); }
   }
   await saveClient(client);
+  // Every ticket holder joins the Reset Circle (and a gift recipient, when the buyer gave their email)
+  if (session.metadata?.kind === "event") {
+    const { joinFromTicket } = await import("./circle");
+    await joinFromTicket([{ name: session.metadata.payerName || client.contactName || client.name, email: client.email }, ...(session.metadata.giftEmail ? [{ name: session.metadata.giftFor || "", email: session.metadata.giftEmail }] : [])]).catch(() => null);
+  }
   if (becameActive && session.metadata?.noAgreement !== "1") await ensureAgreement(client, `${client.name} made their first payment.`);
   await notifyAdmin(`${client.name} paid $${total.toFixed(2)}`, [`${client.name} paid $${total.toFixed(2)} by card${payer}.`, session.metadata?.optionLabel || "", session.metadata?.giftFor ? `GIFT: this seat is for ${session.metadata.giftFor}${session.metadata.giftEmail ? ` (${session.metadata.giftEmail})` : " (no email given, send details to the buyer)"}.` : ""], `/admin/clients/${client.id}`);
   return true;

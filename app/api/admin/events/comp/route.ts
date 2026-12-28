@@ -59,6 +59,7 @@ export async function POST(req: Request) {
 
   if (tier.spots && tier.pool) await takeSpot(tier.pool, { ref: compRef(client.id), clientId: client.id, at: now, event: slug });
   await saveComps(slug, [...comps, { clientId: client.id, tierId: tier.id, at: now, note, addedTag, ...(message ? { message } : {}) }]);
+  { const { joinFromTicket } = await import("@/lib/circle"); await joinFromTicket([{ name, email }]).catch(() => null); }
   return json({ ok: true, clientId: client.id, created });
 }
 
