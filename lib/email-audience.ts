@@ -5,6 +5,7 @@ import { listWaitlist } from "./waitlist";
 import { listReaders } from "./bloom-again";
 import { eventSummaries } from "./ledger";
 import { firstName } from "./format";
+import { listMembers } from "./circle";
 
 export interface Person { email: string; name: string; first: string; tag: string }
 export interface Audience { id: string; label: string; hint: string; people: Person[] }
@@ -19,7 +20,7 @@ const person = (name: string, email: string, tag: string, first?: string): Perso
 
 /** Everyone you can email, grouped the ways you'd want to reach them */
 export async function audiences(): Promise<Audience[]> {
-  const [clients, leads, waitlist, events, readers] = await Promise.all([listClients(), listLeads(), listWaitlist(), eventSummaries(), listReaders()]);
+  const [clients, leads, waitlist, events, readers, members] = await Promise.all([listClients(), listLeads(), listWaitlist(), eventSummaries(), listReaders(), listMembers()]);
   const live = clients.filter((c) => c.status !== "archived");
   const full = live.filter((c) => c.kind !== "guest" && (c.status === "active" || c.status === "completed"));
   const guests = live.filter((c) => c.kind === "guest");
@@ -37,6 +38,7 @@ export async function audiences(): Promise<Audience[]> {
   out.push(
     { id: "clients", label: "Active clients", hint: "Clients with a full portal who are active or completed.", people: dedupe(full.map((c) => person(c.name, c.email, "Client", c.contactName ? firstName(c.contactName) : undefined))) },
     { id: "guests", label: "All event guests", hint: "Everyone with a guest pass.", people: dedupe(guests.map((c) => person(c.name, c.email, "Guest"))) },
+    { id: "circle", label: "Reset Circle members", hint: "Everyone who joined the Reset Circle (free) on your website.", people: dedupe(members.map((m) => person(m.name, m.email, "Member"))) },
     { id: "leads", label: "Leads: new and contacted", hint: "Inquiries, guidebook requests, and event guests who aren't clients yet.", people: dedupe(openLeads.map((l) => person(l.name, l.email, "Lead"))) },
     { id: "bloomagain", label: "Set It Down readers", hint: "Everyone who joined the journal's 30-day follow-along.", people: dedupe(readers.map((r) => person(r.name, r.email, "Reader"))) },
     { id: "waitlist", label: "Wellness Library waitlist", hint: "Everyone still waiting or invited.", people: dedupe(waitlist.filter((w) => w.status !== "joined").map((w) => person(w.name, w.email, "Waitlist"))) },

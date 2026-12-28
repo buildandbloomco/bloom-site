@@ -72,7 +72,7 @@ export default async function ResetCircle() {
           <p className="lede">A community for people who carry a lot. Monthly gatherings and seasonal retreats to slow down, reconnect, and remember who you are, together.</p>
           <div className="row" style={{ gap: 12, marginTop: 8, flexWrap: "wrap" }}>
             <a className="btn btn-dark" href="#gatherings">See upcoming gatherings</a>
-            <a className="btn btn-ghost" href="#join">Stay in the circle</a>
+            <a className="btn btn-ghost" href="#join">Join free</a>
           </div>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -102,7 +102,7 @@ export default async function ResetCircle() {
               ))}
             </div>
           ) : (
-            <p className="muted">The next gathering is being planned now. <a href="#join">Stay in the circle</a> to hear about it first.</p>
+            <p className="muted">The next gathering is being planned now. <a href="#join">Join the Reset Circle</a> to hear about it first.</p>
           )}
           {upcomingWorkshops.length > 0 && <div className="grid-3">{upcomingWorkshops.map((l) => <Item key={l.id} l={l} />)}</div>}
         </div>
@@ -125,8 +125,9 @@ export default async function ResetCircle() {
       <section className="cta-band" id="join">
         <div className="wrap circle-join">
           <div className="stack" style={{ gap: 12 }}>
-            <h2>Stay in the circle</h2>
-            <p style={{ margin: 0 }}>Be the first to hear about new gatherings, retreats, and early prices. No spam, just an invitation when something is coming.</p>
+            <h2>Join the Reset Circle</h2>
+            <p style={{ margin: 0 }}>It&rsquo;s free. Members get first word on new gatherings and early prices, the Reset Circle calendar for your phone, and reset tools to use anytime.</p>
+            <p className="small" style={{ margin: 0, opacity: 0.85 }}>Already a member? <a href="/reset-circle/members" style={{ color: "inherit" }}>Open your members page</a>.</p>
           </div>
           <CircleSignup />
         </div>
