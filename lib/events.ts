@@ -16,10 +16,17 @@ export async function listEvents(): Promise<StoredEvent[]> {
   if (saved) {
     // One time: the Jan 30 retreat runs 10 AM to 5 PM and the regular seat is $222 (early bird stays as set)
     if (!(await kv().get("bb:events:mig:community2"))) {
-      const next = saved.map((e) => e.slug !== "reset-circle" ? e : {
-        ...e,
-        details: (e.details ?? "").replace("10:00 AM to 4:00 PM", "10:00 AM to 5:00 PM"),
-        tiers: e.tiers.map((t) => (t.id === "seat" && t.price === 197 ? { ...t, price: 222 } : t)),
+      const SERIES = "The Reset Circle is becoming a monthly community, and this gathering is part of the series.";
+      const withSeries = (intro: string) => (intro.includes("monthly community") ? intro : intro.replace(/^(Build & Bloom Collective x Peace on the Pond present[^.]*\.)\s*/, `$1 ${SERIES} `));
+      const next = saved.map((e) => {
+        if (e.slug === "reset-breath") return { ...e, intro: withSeries(e.intro) };
+        if (e.slug !== "reset-circle") return e;
+        return {
+          ...e,
+          intro: withSeries(e.intro),
+          details: (e.details ?? "").replace("10:00 AM to 4:00 PM", "10:00 AM to 5:00 PM"),
+          tiers: e.tiers.map((t) => (t.id === "seat" && t.price === 197 ? { ...t, price: 222 } : t)),
+        };
       });
       await kv().set(KEY, next); saved.splice(0, saved.length, ...next);
       await kv().set("bb:events:mig:community2", true);
