@@ -10,7 +10,7 @@ import "@/components/site/circle.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "The Reset Circle",
-  description: "The Reset Circle, presented by Build & Bloom Collective x Peace on the Pond: monthly gatherings and seasonal retreats for women who carry a lot.",
+  description: "The Reset Circle, presented by Build & Bloom Collective x Peace on the Pond: monthly gatherings and seasonal retreats for people who carry a lot.",
 };
 
 /** "Pay what you can, from $10" when an event has several prices, otherwise its one price */
@@ -41,9 +41,9 @@ function Item({ l }: { l: LibraryItem }) {
 }
 
 const FAQ: [string, string][] = [
-  ["Who is the Reset Circle for?", "Women who carry a lot: at work, at home, and for everyone around them. If you are tired of running on empty and want a place to slow down with other women who get it, you belong here."],
+  ["Who is the Reset Circle for?", "People who carry a lot: at work, at home, and for everyone around them. If you are tired of running on empty and want a place to slow down with others who get it, you belong here."],
   ["Do I need any experience?", "No. Every gathering is guided from start to finish, and you can go at your own pace. Rest whenever you need to."],
-  ["Can I come alone?", "Yes, and many women do. The circle is designed so you leave knowing a few more faces than when you arrived."],
+  ["Can I come alone?", "Yes, and many people do. The circle is designed so you leave knowing a few more faces than when you arrived."],
   ["Where are gatherings held?", "Many are at Peace on the Pond, a 10-acre estate, and others take us out into the city and outdoors: an evening at a jazz club, a hike when it's warm. Each event lists its location."],
   ["What does it cost?", "Monthly gatherings are low cost, and some are pay what you can. Retreats are full-day experiences with meals and take-home gifts. Prices are on each event."],
 ];
@@ -69,7 +69,7 @@ export default async function ResetCircle() {
             The Reset <span className="ink">Circle</span>
           </h1>
           <span className="rule" aria-hidden="true" />
-          <p className="lede">A community for women who carry a lot. Monthly gatherings and seasonal retreats to slow down, reconnect, and remember who you are, together.</p>
+          <p className="lede">A community for people who carry a lot. Monthly gatherings and seasonal retreats to slow down, reconnect, and remember who you are, together.</p>
           <div className="row" style={{ gap: 12, marginTop: 8, flexWrap: "wrap" }}>
             <a className="btn btn-dark" href="#gatherings">See upcoming gatherings</a>
             <a className="btn btn-ghost" href="#join">Stay in the circle</a>

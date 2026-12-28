@@ -256,7 +256,7 @@ export const RESET_CIRCLE: EventOffer = {
   headline: "The Reset Circle Retreat: a first quarter reset",
   details: "Saturday, January 30, 2027 · 10:00 AM to 5:00 PM · Peace on the Pond",
   endsAt: "2027-01-29T18:00:00-05:00",
-  intro: "Build & Bloom Collective x Peace on the Pond present the Reset Circle Retreat. The Reset Circle is becoming a monthly community, and this gathering is part of the series. Start the new year slowly, on purpose. A quiet day on the 10-acre Peace on the Pond estate to rest, reconnect with yourself and other women, let go of what last year asked of you, and leave rooted in your one priority for the first quarter. Built around the Collective Connection Experience, with a sound bath, a mirror affirmation practice, and take-home gifts for every guest. Low pressure, no experience needed. Full itinerary coming soon.",
+  intro: "Build & Bloom Collective x Peace on the Pond present the Reset Circle Retreat. The Reset Circle is becoming a monthly community, and this gathering is part of the series. Start the new year slowly, on purpose. A quiet day on the 10-acre Peace on the Pond estate to rest, reconnect with yourself and others, let go of what last year asked of you, and leave rooted in your one priority for the first quarter. Built around the Collective Connection Experience, with a sound bath, a mirror affirmation practice, and take-home gifts for every guest. Low pressure, no experience needed. Full itinerary coming soon.",
   open: true,
   active: true,
   tiers: [{
@@ -318,7 +318,7 @@ const BREATH_INCLUDES = [
   "Guided breathwork for beginners. Go at your own pace and do what you can",
   "A short grounding practice to arrive and settle in",
   "A quiet reflection to name what you want more of in 2027",
-  "Warm tea and time to connect with the women in the circle",
+  "Warm tea and time to connect with others in the circle",
   "A first look at The Reset Circle community and what's coming next",
 ];
 const BREATH_NEXT = [
@@ -335,7 +335,7 @@ export const RESET_BREATH: EventOffer = {
   headline: "Reset Circle Breath: your introduction to the circle",
   details: "Saturday, January 16, 2027 · 11:00 AM to 2:00 PM · Peace on the Pond",
   endsAt: "2027-01-15T18:00:00-05:00",
-  intro: "Build & Bloom Collective x Peace on the Pond present Reset Circle Breath. The Reset Circle is becoming a monthly community, and this is the first gathering in the series. A gentle, guided breath class for women who carry a lot, offered as an introductory gift to our community. Pay what you can. The suggested price is $35, and no one is turned away for choosing a lower seat. No experience needed.",
+  intro: "Build & Bloom Collective x Peace on the Pond present Reset Circle Breath. The Reset Circle is becoming a monthly community, and this is the first gathering in the series. A gentle, guided breath class for anyone who carries a lot, offered as an introductory gift to our community. Pay what you can. The suggested price is $35, and no one is turned away for choosing a lower seat. No experience needed.",
   open: true,
   active: true,
   tiers: [

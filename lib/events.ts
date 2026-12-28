@@ -14,6 +14,21 @@ const KEY = "bb:events";
 export async function listEvents(): Promise<StoredEvent[]> {
   const saved = await kv().get<StoredEvent[]>(KEY);
   if (saved) {
+    // One time: the Reset Circle is open to everyone, so its events say "people" instead of "women"
+    if (!(await kv().get("bb:events:mig:community3"))) {
+      const swaps: [string, string][] = [
+        ["reconnect with yourself and other women,", "reconnect with yourself and others,"],
+        ["A gentle, guided breath class for women who carry a lot,", "A gentle, guided breath class for anyone who carries a lot,"],
+        ["Warm tea and time to connect with the women in the circle", "Warm tea and time to connect with others in the circle"],
+      ];
+      const fix = (t: string) => swaps.reduce((x, [a, b]) => x.split(a).join(b), t);
+      const next = saved.map((e) => !e.slug.startsWith("reset-") ? e : {
+        ...e, intro: fix(e.intro),
+        tiers: e.tiers.map((t) => ({ ...t, tagline: fix(t.tagline), includes: t.includes.map(fix), next: t.next.map(fix) })),
+      });
+      await kv().set(KEY, next); saved.splice(0, saved.length, ...next);
+      await kv().set("bb:events:mig:community3", true);
+    }
     // One time: the Jan 30 retreat runs 10 AM to 5 PM and the regular seat is $222 (early bird stays as set)
     if (!(await kv().get("bb:events:mig:community2"))) {
       const SERIES = "The Reset Circle is becoming a monthly community, and this gathering is part of the series.";
