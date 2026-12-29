@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { currentClient, isAdmin, portalFallback } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { portalGated } from "@/lib/gate";
-import { getNotebook } from "@/lib/notebook";
+import { getNotebook, getReplies } from "@/lib/notebook";
 import { getPlan } from "@/lib/workspace";
 import PortalTop from "@/components/portal/PortalTop";
 import NotebookClient from "@/components/portal/NotebookClient";
@@ -18,7 +18,7 @@ export default async function NotebookPage({ params }: { params: Promise<{ slug:
   const client = await currentClient();
   if (!client || client.slug !== slug || client.status === "archived") redirect(await portalFallback(slug, `/notebook`));
   if (await portalGated(client)) redirect(`/p/${slug}`);
-  const [settings, plan, nb, preview] = await Promise.all([getSettings(), getPlan(client.id), getNotebook(client.id), isAdmin()]);
+  const [settings, plan, nb, preview, replies] = await Promise.all([getSettings(), getPlan(client.id), getNotebook(client.id), isAdmin(), getReplies(client.id)]);
   const sessions = plan.enabled ? plan.sessions.map((s) => ({ id: s.id, title: s.title || "Session", date: s.date })) : [];
   return (
     <>
@@ -35,7 +35,7 @@ export default async function NotebookPage({ params }: { params: Promise<{ slug:
               <p style={{ margin: 0 }}><strong>You&rsquo;re previewing {client.name}&rsquo;s portal.</strong> Their notebook is private, so it doesn&rsquo;t open in a preview. Pages they share show up in their meeting view in your admin.</p>
             </div>
           ) : (
-            <NotebookClient initial={nb.entries} prompts={nb.prompts} sessions={sessions} owner="Jadon" />
+            <NotebookClient initial={nb.entries} prompts={nb.prompts} sessions={sessions} owner="Jadon" replies={replies} />
           )}
         </div>
       </main>

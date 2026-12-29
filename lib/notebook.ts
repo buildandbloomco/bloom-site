@@ -18,6 +18,8 @@ export interface NotebookEntry {
   sharedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Set when you edit a shared page; cleared when the client edits it again */
+  editedBy?: string | null;
 }
 export interface NotebookPrompt { id: string; text: string; sessionId: string; createdAt: string }
 export interface Notebook { clientId: string; entries: NotebookEntry[]; prompts: NotebookPrompt[] }
@@ -78,3 +80,17 @@ export async function allSharedPages(): Promise<SharedPage[]> {
 /** Marks a shared page as read. If the client edits it later, it shows as new again. */
 export async function markSeen(clientId: string, entryId: string, updatedAt: string) { await kv().hset(SEEN_KEY, `${clientId}:${entryId}`, updatedAt); }
 export async function unseenShared() { return (await allSharedPages()).filter((p) => !p.seen).length; }
+
+/* ---------- Your replies on a client's shared page ---------- */
+/** Kept apart from the client's notebook so a reply can never touch their writing. */
+export interface NotebookReply { id: string; entryId: string; body: string; createdAt: string; readAt: string | null }
+const REPLY_KEY = "bb:notebook:replies";
+export const REPLY_MAX = 4000;
+
+export async function getReplies(clientId: string): Promise<NotebookReply[]> {
+  return (await kv().hget<NotebookReply[]>(REPLY_KEY, clientId)) ?? [];
+}
+export async function saveReplies(clientId: string, list: NotebookReply[]) { await kv().hset(REPLY_KEY, clientId, list); }
+export async function allReplies(): Promise<Record<string, NotebookReply[]>> {
+  return (await kv().hgetall<NotebookReply[]>(REPLY_KEY)) ?? {};
+}

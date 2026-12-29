@@ -1,5 +1,5 @@
 import "@/components/portal/notebook.css";
-import { allSharedPages, getMyNotebook } from "@/lib/notebook";
+import { allReplies, allSharedPages, getMyNotebook } from "@/lib/notebook";
 import { listClients } from "@/lib/data";
 import { getPlan } from "@/lib/workspace";
 import { getNotebook } from "@/lib/notebook";
@@ -8,7 +8,7 @@ import AdminNotebook from "@/components/admin/AdminNotebook";
 export const dynamic = "force-dynamic";
 
 export default async function NotebookAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; client?: string }> }) {
-  const [{ tab, client }, shared, mine, clients] = await Promise.all([searchParams, allSharedPages(), getMyNotebook(), listClients()]);
+  const [{ tab, client }, shared, mine, clients, replies] = await Promise.all([searchParams, allSharedPages(), getMyNotebook(), listClients(), allReplies()]);
   const names = new Map(clients.map((c) => [c.id, c.name]));
   const ids = [...new Set(shared.map((p) => p.clientId))];
   const extra = new Map(await Promise.all(ids.map(async (id) => {
@@ -17,7 +17,7 @@ export default async function NotebookAdminPage({ searchParams }: { searchParams
   })));
   const pages = shared
     .filter((p) => names.has(p.clientId))
-    .map((p) => ({ ...p, clientName: names.get(p.clientId)!, sessionTitle: extra.get(p.clientId)?.sessions.get(p.sessionId) ?? "", promptText: extra.get(p.clientId)?.prompts.get(p.promptId) ?? "" }));
+    .map((p) => ({ ...p, clientName: names.get(p.clientId)!, sessionTitle: extra.get(p.clientId)?.sessions.get(p.sessionId) ?? "", promptText: extra.get(p.clientId)?.prompts.get(p.promptId) ?? "", replies: (replies[p.clientId] ?? []).filter((r) => r.entryId === p.id), hasEmail: !!clients.find((c) => c.id === p.clientId)?.email }));
   return (
     <div className="stack" style={{ gap: 20 }}>
       <div>

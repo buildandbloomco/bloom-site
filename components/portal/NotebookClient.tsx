@@ -1,18 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string };
+type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string; editedBy?: string | null };
 type Prompt = { id: string; text: string; sessionId: string; createdAt: string };
 type Session = { id: string; title: string; date: string };
+type Reply = { id: string; entryId: string; body: string; createdAt: string; readAt: string | null };
 
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** The client's notebook: prompts from you, their pages, and a share switch on each page */
-export default function NotebookClient({ initial, prompts, sessions, owner, api = "/api/portal/notebook", share = true, openFirst = null }: { initial: Entry[]; prompts: Prompt[]; sessions: Session[]; owner: string; api?: string; share?: boolean; openFirst?: string | null }) {
+export default function NotebookClient({ initial, prompts, sessions, owner, api = "/api/portal/notebook", share = true, openFirst = null, replies: initialReplies = [] }: { initial: Entry[]; prompts: Prompt[]; sessions: Session[]; owner: string; api?: string; share?: boolean; openFirst?: string | null; replies?: Reply[] }) {
   const [entries, setEntries] = useState<Entry[]>(initial);
   const [openId, setOpenId] = useState<string | null>(openFirst);
   const [status, setStatus] = useState("");
   const [err, setErr] = useState("");
+  const [replies, setReplies] = useState<Reply[]>(initialReplies);
   const pending = useRef<Record<string, Partial<Entry>>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,9 +66,21 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
     setOpenId(null);
   }
 
-  async function choose(id: string | null) { await flush(); setOpenId(id); setStatus(""); }
+  async function choose(id: string | null) {
+    await flush(); setOpenId(id); setStatus("");
+    if (id && replies.some((r) => r.entryId === id && !r.readAt)) {
+      setReplies((all) => all.map((r) => (r.entryId === id && !r.readAt ? { ...r, readAt: new Date().toISOString() } : r)));
+      fetch("/api/portal/notebook/replies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ entryId: id }) });
+    }
+  }
+  const unread = (id: string) => replies.some((r) => r.entryId === id && !r.readAt);
+  const notes = open ? replies.filter((r) => r.entryId === open.id) : [];
 
   const promptFor = open?.promptId ? prompts.find((p) => p.id === open.promptId) : null;
+  // Pages started from a question used to take the whole question as their title; show those as untitled so the title is easy to set
+  const asked = (e: Entry) => (e.promptId ? prompts.find((p) => p.id === e.promptId)?.text ?? "" : "");
+  const titleOf = (e: Entry) => (e.title && e.title === asked(e).slice(0, 140) ? "" : e.title);
+  const label = (e: Entry) => titleOf(e).trim() || asked(e) || "Untitled page";
 
   return (
     <div className={`nb ${open ? "has-open" : ""}`}>
@@ -91,9 +105,9 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
             {entries.map((e) => (
               <li key={e.id}>
                 <button type="button" className={`nb-item ${e.id === openId ? "on" : ""}`} aria-current={e.id === openId ? "true" : undefined} onClick={() => choose(e.id)}>
-                  <span className="nb-item-title">{e.title.trim() || "Untitled page"}</span>
+                  <span className="nb-item-title">{unread(e.id) && <span className="nb-dot" aria-label={`New note from ${owner}`} />}{label(e)}</span>
                   <span className="nb-item-snip">{e.body.trim().slice(0, 90) || "Nothing written yet"}</span>
-                  <span className="tiny muted">{day(e.updatedAt)}{!share ? null : e.shared ? <span className="nb-badge">Shared</span> : <span className="nb-badge private">Private</span>}</span>
+                  <span className="tiny muted">{day(e.updatedAt)}{unread(e.id) ? <span className="nb-badge reply">New note</span> : null}{!share ? null : e.shared ? <span className="nb-badge">Shared</span> : <span className="nb-badge private">Private</span>}</span>
                 </button>
               </li>
             ))}
@@ -114,9 +128,19 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
             </div>
             {promptFor && <div className="nb-asked"><span className="eyebrow">{owner} asked</span><p style={{ margin: 0 }}>{promptFor.text}</p></div>}
             <label className="sr-only" htmlFor="nb-title">Page title</label>
-            <input id="nb-title" className="nb-title" placeholder="Give this page a title" value={open.title} maxLength={140} onChange={(e) => edit(open.id, { title: e.target.value })} />
+            <input id="nb-title" className="nb-title" placeholder="Give this page a title" value={titleOf(open)} maxLength={140} onChange={(e) => edit(open.id, { title: e.target.value })} />
             <label className="sr-only" htmlFor="nb-body">Your writing</label>
             <textarea id="nb-body" className="nb-body" placeholder="Start writing…" value={open.body} onChange={(e) => edit(open.id, { body: e.target.value })} />
+            {notes.length > 0 && (
+              <div className="nb-replies" aria-label={`Notes from ${owner}`}>
+                {notes.map((r) => (
+                  <div key={r.id} className="nb-reply">
+                    <span className="eyebrow">From {owner} · {day(r.createdAt)}</span>
+                    <p style={{ margin: 0 }}>{r.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
             {sessions.length > 0 && (
               <label className="small" style={{ fontWeight: 600 }}>
                 About a session (optional)
@@ -136,7 +160,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
               </label>
             </div>}
             <div className="row between" style={{ gap: 10 }}>
-              <span className="tiny muted">Started {day(open.createdAt)}</span>
+              <span className="tiny muted">Started {day(open.createdAt)}{open.editedBy ? ` · Edited by ${open.editedBy} ${day(open.updatedAt)}` : ""}</span>
               <button type="button" className="linkbtn small" style={{ color: "var(--rust-dark)" }} onClick={() => remove(open.id)}>Delete page</button>
             </div>
           </div>

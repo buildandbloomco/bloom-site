@@ -25,7 +25,6 @@ export async function POST(req: Request) {
   const promptId = nb.prompts.some((p) => p.id === b.promptId) ? String(b.promptId) : "";
   const prompt = nb.prompts.find((p) => p.id === promptId);
   const e = newEntry(promptId, prompt?.sessionId ?? "");
-  if (prompt) e.title = prompt.text.slice(0, LIMITS.title);
   nb.entries.unshift(e);
   await saveNotebook(nb);
   return json({ entry: e });
@@ -46,6 +45,7 @@ export async function PUT(req: Request) {
   if (typeof b.sessionId === "string") e.sessionId = plan.sessions.some((s) => s.id === b.sessionId) ? b.sessionId : "";
   if (typeof b.shared === "boolean") { e.shared = b.shared; e.sharedAt = b.shared ? (wasShared ? e.sharedAt : new Date().toISOString()) : null; }
   e.updatedAt = new Date().toISOString();
+  e.editedBy = null;
   await saveNotebook(nb);
   if (!wasShared && e.shared && (await rateLimit(`nbshare:${client!.id}`, 6, 60 * 60))) {
     await notifyAdmin(`${client!.name} shared a notebook page with you`, [e.title ? `"${e.title}"` : "Untitled page", "Open your notebook to read it."], `/admin/notebook?client=${client!.id}`);

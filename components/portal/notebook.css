@@ -52,3 +52,8 @@
 .nb-tabs button.on { color: var(--espresso, #2a1c15); border-bottom-color: var(--rust); }
 .nb-read { white-space: pre-wrap; min-height: calc(var(--rule) * 10); padding-bottom: 0.4em; }
 .nb-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--rust); margin-right: 8px; vertical-align: middle; }
+.nb-replies { display: flex; flex-direction: column; gap: 10px; }
+.nb-reply { background: var(--cream); border-left: 3px solid var(--gold, #c9a227); border-radius: 0 12px 12px 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.nb-reply p { white-space: pre-wrap; line-height: 1.55; }
+.nb-badge.reply { background: var(--rust); color: #fff; }
+.nb-reply-box textarea { width: 100%; }

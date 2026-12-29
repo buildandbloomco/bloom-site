@@ -2,8 +2,9 @@
 import { useMemo, useState } from "react";
 import NotebookClient from "@/components/portal/NotebookClient";
 
-type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string };
-type Shared = Entry & { clientId: string; clientName: string; sessionTitle: string; promptText: string; seen: boolean };
+type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string; editedBy?: string | null };
+type Reply = { id: string; entryId: string; body: string; createdAt: string; readAt: string | null };
+type Shared = Entry & { clientId: string; clientName: string; sessionTitle: string; promptText: string; seen: boolean; replies: Reply[]; hasEmail: boolean };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** Your notebook: pages clients share with you, and your own private pages */
@@ -15,6 +16,14 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
   const [myPages, setMyPages] = useState(mine);
   const [myOpen, setMyOpen] = useState<string | null>(null);
   const [myKey, setMyKey] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [emailThem, setEmailThem] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [eTitle, setETitle] = useState("");
+  const [eBody, setEBody] = useState("");
+  const [eMsg, setEMsg] = useState("");
 
   const clients = useMemo(() => [...new Map(pages.map((p) => [p.clientId, p.clientName])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [pages]);
   const list = pages.filter((p) => !who || p.clientId === who);
@@ -22,11 +31,38 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
   const unseen = pages.filter((p) => !p.seen).length;
 
   function read(p: Shared) {
-    setOpenId(`${p.clientId}:${p.id}`);
+    setOpenId(`${p.clientId}:${p.id}`); setDraft(""); setMsg(""); setEditing(false); setEMsg("");
     if (!p.seen) {
       setPages((all) => all.map((x) => (x === p ? { ...x, seen: true } : x)));
       fetch("/api/admin/notebook/seen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, entryId: p.id, updatedAt: p.updatedAt }) });
     }
+  }
+  function startEdit(p: Shared) {
+    setETitle(p.title === p.promptText.slice(0, 140) ? "" : p.title); setEBody(p.body); setEMsg(""); setEditing(true);
+  }
+  async function saveEdit(p: Shared) {
+    setEMsg("Saving…");
+    const res = await fetch("/api/admin/notebook/shared", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, entryId: p.id, title: eTitle, body: eBody }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { setEMsg(d.error || "Couldn't save. Try again."); return; }
+    setPages((all) => all.map((x) => (x.clientId === p.clientId && x.id === p.id ? { ...x, ...d.entry, seen: true } : x)));
+    setEditing(false); setEMsg("Saved. They'll see a small \"Edited by Jadon\" note on this page.");
+  }
+  async function sendReply(p: Shared) {
+    if (!draft.trim()) return;
+    setSending(true); setMsg("");
+    const res = await fetch("/api/admin/notebook/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, entryId: p.id, body: draft, email: emailThem && p.hasEmail }) });
+    const d = await res.json().catch(() => ({}));
+    setSending(false);
+    if (!res.ok) { setMsg(d.error || "Couldn't send. Try again."); return; }
+    setPages((all) => all.map((x) => (x.clientId === p.clientId && x.id === p.id ? { ...x, replies: [...x.replies, d.reply] } : x)));
+    setDraft("");
+    setMsg(d.emailed ? "Sent, and they got an email that you replied." : "Sent. It's under their page in their notebook.");
+  }
+  async function removeReply(p: Shared, id: string) {
+    if (!confirm("Delete this reply? It will disappear from their notebook.")) return;
+    await fetch("/api/admin/notebook/reply", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, id }) });
+    setPages((all) => all.map((x) => (x.clientId === p.clientId && x.id === p.id ? { ...x, replies: x.replies.filter((r) => r.id !== id) } : x)));
   }
   async function noteOn(p: Shared) {
     const res = await fetch("/api/admin/notebook/mine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: `Notes on ${p.clientName}: ${p.title.trim() || "Untitled page"}`, body: "" }) });
@@ -76,13 +112,56 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
                   <span className="small"><strong>{open.clientName}</strong>{open.sessionTitle ? <span className="muted"> · about {open.sessionTitle}</span> : null}</span>
                 </div>
                 {open.promptText && <div className="nb-asked"><span className="eyebrow">You asked</span><p style={{ margin: 0 }}>{open.promptText}</p></div>}
-                <h2 className="nb-title" style={{ margin: 0, textTransform: "none", letterSpacing: 0, fontWeight: 400, color: "var(--espresso, #2a1c15)" }}>{open.title.trim() || "Untitled page"}</h2>
-                <div className="nb-body nb-read">{open.body || "Nothing written yet."}</div>
+                {editing ? (
+                  <div className="stack" style={{ gap: 12 }}>
+                    <label className="sr-only" htmlFor="nb-edit-title">Page title</label>
+                    <input id="nb-edit-title" className="nb-title" placeholder="Give this page a title" value={eTitle} maxLength={140} onChange={(e) => setETitle(e.target.value)} />
+                    <label className="sr-only" htmlFor="nb-edit-body">Page text</label>
+                    <textarea id="nb-edit-body" className="nb-body" value={eBody} onChange={(e) => setEBody(e.target.value)} />
+                    <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => saveEdit(open)}>Save changes</button>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditing(false); setEMsg(""); }}>Cancel</button>
+                    </div>
+                    <span className="tiny muted">They&rsquo;ll see &ldquo;Edited by Jadon&rdquo; on this page.</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="row between" style={{ gap: 10, alignItems: "flex-end" }}>
+                      <h2 className="nb-title" style={{ margin: 0, flex: 1, textTransform: "none", letterSpacing: 0, fontWeight: 400, color: "var(--espresso, #2a1c15)" }}>{(open.title === open.promptText.slice(0, 140) ? "" : open.title).trim() || "Untitled page"}</h2>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => startEdit(open)}>Edit page</button>
+                    </div>
+                    <div className="nb-body nb-read">{open.body || "Nothing written yet."}</div>
+                  </>
+                )}
+                {eMsg && !editing && <span className="small" role="status">{eMsg}</span>}
+                {open.editedBy && !editing && <span className="tiny muted">You edited this page {day(open.updatedAt)}.</span>}
+                {open.replies.length > 0 && (
+                  <div className="nb-replies" aria-label="Your replies">
+                    {open.replies.map((r) => (
+                      <div key={r.id} className="nb-reply">
+                        <span className="eyebrow">Your reply · {day(r.createdAt)}{r.readAt ? " · Read" : ""}</span>
+                        <p style={{ margin: 0 }}>{r.body}</p>
+                        <button type="button" className="linkbtn tiny" style={{ alignSelf: "flex-start", color: "var(--rust-dark)" }} onClick={() => removeReply(open, r.id)}>Delete reply</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="nb-reply-box stack" style={{ gap: 8 }}>
+                  <label className="small" htmlFor="nb-reply" style={{ fontWeight: 600 }}>Reply under their page</label>
+                  <textarea id="nb-reply" rows={3} maxLength={4000} placeholder="An encouraging word, a question to sit with, or a resource…" value={draft} onChange={(e) => setDraft(e.target.value)} />
+                  <div className="row between" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    {open.hasEmail ? (
+                      <label className="small row" style={{ gap: 8, alignItems: "center" }}><input type="checkbox" checked={emailThem} onChange={(e) => setEmailThem(e.target.checked)} /> Email them that I replied</label>
+                    ) : <span className="tiny muted">No email on file, so they&rsquo;ll see it next time they open their notebook.</span>}
+                    <button type="button" className="btn btn-primary btn-sm" disabled={sending || !draft.trim()} onClick={() => sendReply(open)}>{sending ? "Sending…" : "Send reply"}</button>
+                  </div>
+                  {msg && <span className="small" role="status">{msg}</span>}
+                </div>
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                   <button type="button" className="btn btn-dark btn-sm" onClick={() => noteOn(open)}>Write my notes on this</button>
                   <a className="btn btn-ghost btn-sm" href={`/admin/clients/${open.clientId}/desk`}>Open their meeting view</a>
                 </div>
-                <span className="tiny muted">Shared {day(open.sharedAt ?? open.updatedAt)}. You always see their latest version. If they turn sharing off, it leaves your notebook.</span>
+                <span className="tiny muted">Shared {day(open.sharedAt ?? open.updatedAt)}. You always see their latest version. Your replies show under their page in their notebook; their writing never changes. If they turn sharing off, it leaves your notebook.</span>
               </div>
             )}
           </section>
