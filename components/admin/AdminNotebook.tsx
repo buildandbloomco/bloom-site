@@ -25,8 +25,19 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
   const [eBody, setEBody] = useState("");
   const [eMsg, setEMsg] = useState("");
 
-  const clients = useMemo(() => [...new Map(pages.map((p) => [p.clientId, p.clientName])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [pages]);
-  const list = pages.filter((p) => !who || p.clientId === who);
+  const clients = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; count: number; unseen: number; latest: string }>();
+    for (const p of pages) {
+      const c = m.get(p.clientId) ?? { id: p.clientId, name: p.clientName, count: 0, unseen: 0, latest: "" };
+      c.count++; if (!p.seen) c.unseen++;
+      const t = p.updatedAt > (p.sharedAt ?? "") ? p.updatedAt : (p.sharedAt ?? p.updatedAt); if (t > c.latest) c.latest = t;
+      m.set(p.clientId, c);
+    }
+    // Clients with something new first, then most recent activity
+    return [...m.values()].sort((a, b) => (b.unseen > 0 ? 1 : 0) - (a.unseen > 0 ? 1 : 0) || b.latest.localeCompare(a.latest));
+  }, [pages]);
+  const current = clients.find((c) => c.id === who) ?? null;
+  const list = pages.filter((p) => p.clientId === who);
   const open = pages.find((p) => `${p.clientId}:${p.id}` === openId) ?? null;
   const unseen = pages.filter((p) => !p.seen).length;
 
@@ -79,22 +90,34 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
       </div>
 
       <div hidden={tab !== "shared"} role="tabpanel">
+        {!current ? (
+          clients.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No shared pages yet. When a client turns on &ldquo;Share with Jadon&rdquo; for a page, their name shows up here.</p> : (
+            <ul className="nb-clients" aria-label="Clients who shared pages">
+              {clients.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="nb-client" onClick={() => { setWho(c.id); setOpenId(null); }}>
+                    <span className="nb-client-name">{c.unseen > 0 && <span className="nb-dot" aria-hidden="true" />}{c.name}</span>
+                    <span className="small muted">{c.count} shared {c.count === 1 ? "page" : "pages"}{c.unseen > 0 ? <strong className="nb-client-new"> · {c.unseen} new</strong> : null}</span>
+                    <span className="tiny muted">Last shared {day(c.latest)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+        <div className="stack" style={{ gap: 14 }}>
+        <div className="row between" style={{ gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
+          <button type="button" className="linkbtn small" onClick={() => { setWho(""); setOpenId(null); }}>&larr; All clients</button>
+          <h2 style={{ margin: 0, flex: 1, fontSize: "1.5rem" }}>{current.name}</h2>
+          <a className="small" href={`/admin/clients/${current.id}/desk`}>Their meeting view</a>
+        </div>
         <div className={`nb ${open ? "has-open" : ""}`}>
           <aside className="nb-side stack" style={{ gap: 12 }}>
-            {clients.length > 1 && (
-              <label className="small" style={{ fontWeight: 600 }}>Client
-                <select value={who} onChange={(e) => { setWho(e.target.value); setOpenId(null); }}>
-                  <option value="">All clients</option>
-                  {clients.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                </select>
-              </label>
-            )}
-            {list.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No shared pages yet. When a client turns on &ldquo;Share with Jadon&rdquo; for a page, it shows up here.</p> : (
-              <ul className="nb-list" aria-label="Shared pages">
+            {list.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No shared pages right now.</p> : (
+              <ul className="nb-list" aria-label={`Pages ${current.name} shared`}>
                 {list.map((p) => (
                   <li key={`${p.clientId}:${p.id}`}>
                     <button type="button" className={`nb-item ${openId === `${p.clientId}:${p.id}` ? "on" : ""}`} onClick={() => read(p)}>
-                      <span className="nb-badge" style={{ marginLeft: 0 }}>{p.clientName}</span>
                       <span className="nb-item-title">{!p.seen && <span className="nb-dot" aria-label="New" />}{p.title.trim() || "Untitled page"}</span>
                       <span className="nb-item-snip">{p.body.trim().slice(0, 90) || "Nothing written yet"}</span>
                       <span className="tiny muted">Shared {day(p.sharedAt ?? p.updatedAt)}{p.updatedAt > (p.sharedAt ?? "") ? ` · updated ${day(p.updatedAt)}` : ""}</span>
@@ -108,7 +131,7 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
             {!open ? <div className="nb-empty"><p className="muted" style={{ margin: 0 }}>Choose a shared page to read it.</p></div> : (
               <div className="stack" style={{ gap: 14 }}>
                 <div className="row between" style={{ gap: 10, flexWrap: "wrap" }}>
-                  <button type="button" className="linkbtn small nb-back" onClick={() => setOpenId(null)}>&larr; All shared pages</button>
+                  <button type="button" className="linkbtn small nb-back" onClick={() => setOpenId(null)}>&larr; Back to pages</button>
                   <span className="small"><strong>{open.clientName}</strong>{open.sessionTitle ? <span className="muted"> · about {open.sessionTitle}</span> : null}</span>
                 </div>
                 {open.promptText && <div className="nb-asked"><span className="eyebrow">You asked</span><p style={{ margin: 0 }}>{open.promptText}</p></div>}
@@ -166,6 +189,8 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
             )}
           </section>
         </div>
+        </div>
+        )}
       </div>
       <div hidden={tab !== "mine"} role="tabpanel">
         <div className="stack" style={{ gap: 10 }}>
