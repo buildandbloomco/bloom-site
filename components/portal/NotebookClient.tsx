@@ -8,9 +8,9 @@ type Session = { id: string; title: string; date: string };
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** The client's notebook: prompts from you, their pages, and a share switch on each page */
-export default function NotebookClient({ initial, prompts, sessions, owner }: { initial: Entry[]; prompts: Prompt[]; sessions: Session[]; owner: string }) {
+export default function NotebookClient({ initial, prompts, sessions, owner, api = "/api/portal/notebook", share = true, openFirst = null }: { initial: Entry[]; prompts: Prompt[]; sessions: Session[]; owner: string; api?: string; share?: boolean; openFirst?: string | null }) {
   const [entries, setEntries] = useState<Entry[]>(initial);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openFirst);
   const [status, setStatus] = useState("");
   const [err, setErr] = useState("");
   const pending = useRef<Record<string, Partial<Entry>>>({});
@@ -25,14 +25,14 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     const batch = pending.current; pending.current = {};
     for (const [id, patch] of Object.entries(batch)) {
-      const res = await fetch("/api/portal/notebook", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }) });
+      const res = await fetch(api, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }) });
       if (!res.ok) { setErr((await res.json().catch(() => ({}))).error || "Couldn't save. Check your connection."); setStatus(""); return; }
     }
     setErr(""); setStatus("Saved");
   }
   useEffect(() => {
     const out = () => {
-      for (const [id, patch] of Object.entries(pending.current)) fetch("/api/portal/notebook", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }) });
+      for (const [id, patch] of Object.entries(pending.current)) fetch(api, { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...patch }) });
       pending.current = {};
     };
     window.addEventListener("pagehide", out);
@@ -49,7 +49,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
 
   async function create(promptId = "") {
     await flush();
-    const res = await fetch("/api/portal/notebook", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promptId }) });
+    const res = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promptId }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { setErr(data.error || "Couldn't start a page."); return; }
     setEntries((list) => [data.entry, ...list]);
@@ -59,7 +59,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
   async function remove(id: string) {
     if (!confirm("Delete this page? This can't be undone.")) return;
     delete pending.current[id];
-    await fetch("/api/portal/notebook", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    await fetch(api, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     setEntries((list) => list.filter((e) => e.id !== id));
     setOpenId(null);
   }
@@ -93,7 +93,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
                 <button type="button" className={`nb-item ${e.id === openId ? "on" : ""}`} aria-current={e.id === openId ? "true" : undefined} onClick={() => choose(e.id)}>
                   <span className="nb-item-title">{e.title.trim() || "Untitled page"}</span>
                   <span className="nb-item-snip">{e.body.trim().slice(0, 90) || "Nothing written yet"}</span>
-                  <span className="tiny muted">{day(e.updatedAt)}{e.shared ? <span className="nb-badge">Shared</span> : <span className="nb-badge private">Private</span>}</span>
+                  <span className="tiny muted">{day(e.updatedAt)}{!share ? null : e.shared ? <span className="nb-badge">Shared</span> : <span className="nb-badge private">Private</span>}</span>
                 </button>
               </li>
             ))}
@@ -126,7 +126,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
                 </select>
               </label>
             )}
-            <div className={`nb-share ${open.shared ? "on" : ""}`}>
+            {share && <div className={`nb-share ${open.shared ? "on" : ""}`}>
               <label className="row" style={{ gap: 12, alignItems: "flex-start" }}>
                 <input type="checkbox" role="switch" aria-checked={open.shared} checked={open.shared} onChange={(e) => edit(open.id, { shared: e.target.checked }, true)} style={{ marginTop: 4 }} />
                 <span className="stack" style={{ gap: 2 }}>
@@ -134,7 +134,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner }: { 
                   <span className="small muted">{open.shared ? `${owner} can read this page before your next session. Turn it off anytime to make it private again.` : `Private. Only you can see this page.`}</span>
                 </span>
               </label>
-            </div>
+            </div>}
             <div className="row between" style={{ gap: 10 }}>
               <span className="tiny muted">Started {day(open.createdAt)}</span>
               <button type="button" className="linkbtn small" style={{ color: "var(--rust-dark)" }} onClick={() => remove(open.id)}>Delete page</button>

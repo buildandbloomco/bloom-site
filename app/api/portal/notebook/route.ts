@@ -48,7 +48,7 @@ export async function PUT(req: Request) {
   e.updatedAt = new Date().toISOString();
   await saveNotebook(nb);
   if (!wasShared && e.shared && (await rateLimit(`nbshare:${client!.id}`, 6, 60 * 60))) {
-    await notifyAdmin(`${client!.name} shared a notebook page with you`, [e.title ? `"${e.title}"` : "Untitled page", "Open their meeting view to read it."], `/admin/clients/${client!.id}/desk`);
+    await notifyAdmin(`${client!.name} shared a notebook page with you`, [e.title ? `"${e.title}"` : "Untitled page", "Open your notebook to read it."], `/admin/notebook?client=${client!.id}`);
   }
   return json({ entry: e });
 }

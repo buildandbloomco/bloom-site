@@ -59,7 +59,7 @@ export default function NotebookAdmin({ clientId, initial, sessions }: { clientI
       )}
 
       <div className="stack" style={{ gap: 8 }}>
-        <strong className="small">Shared with you</strong>
+        <span className="row between" style={{ gap: 8 }}><strong className="small">Shared with you</strong><a className="small" href={`/admin/notebook?client=${clientId}`}>Open in my notebook &rarr;</a></span>
         {nb.entries.length === 0 ? <span className="small muted">Nothing shared yet.</span> : nb.entries.map((e) => (
           <details key={e.id} className="nb-shared">
             <summary>

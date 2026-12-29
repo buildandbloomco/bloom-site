@@ -10,6 +10,7 @@ const GROUPS: [string, Item[]][] = [
     ["/admin", "Clients", ["/admin/clients"]],
     ["/admin/leads", "Leads"],
     ["/admin/calendar", "Calendar"],
+    ["/admin/notebook", "Notebook"],
   ]],
   ["Money & events", [
     ["/admin/payments", "Payments"],
@@ -28,7 +29,7 @@ const GROUPS: [string, Item[]][] = [
   ]],
 ];
 
-export default function AdminNav({ newLeads = 0, toConfirm = 0 }: { newLeads?: number; toConfirm?: number }) {
+export default function AdminNav({ newLeads = 0, toConfirm = 0, newPages = 0 }: { newLeads?: number; toConfirm?: number; newPages?: number }) {
   const path = usePathname();
   async function out() {
     await fetch("/api/admin/logout", { method: "POST" });
@@ -46,6 +47,7 @@ export default function AdminNav({ newLeads = 0, toConfirm = 0 }: { newLeads?: n
             <Link key={it[0]} href={it[0]} className={isOn(it) ? "on" : ""}>
               {it[1]}
               {it[0] === "/admin/leads" && newLeads > 0 && badge(newLeads)}
+              {it[0] === "/admin/notebook" && newPages > 0 && <span title="New shared notebook pages">{badge(newPages)}</span>}
               {it[0] === "/admin/payments" && toConfirm > 0 && <span title="Zelle payments to confirm">{badge(toConfirm)}</span>}
             </Link>
           ))}

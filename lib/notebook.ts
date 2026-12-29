@@ -55,3 +55,26 @@ export function sharedView(nb: Notebook) {
   };
 }
 export type SharedNotebook = ReturnType<typeof sharedView>;
+
+/* ---------- Jadon's own notebook (admin) ---------- */
+const ADMIN_KEY = "bb:notebook:admin";
+const SEEN_KEY = "bb:notebook:seen";
+
+export async function getMyNotebook(): Promise<{ entries: NotebookEntry[] }> {
+  return (await kv().get<{ entries: NotebookEntry[] }>(ADMIN_KEY)) ?? { entries: [] };
+}
+export async function saveMyNotebook(nb: { entries: NotebookEntry[] }) { await kv().set(ADMIN_KEY, nb); }
+
+export interface SharedPage extends NotebookEntry { clientId: string; seen: boolean }
+/** Every page any client has shared with you, newest first. Private pages never leave a client's notebook. */
+export async function allSharedPages(): Promise<SharedPage[]> {
+  const [books, seen] = await Promise.all([kv().hgetall<Notebook>(KEY), kv().hgetall<string>(SEEN_KEY)]);
+  const out: SharedPage[] = [];
+  for (const [clientId, nb] of Object.entries(books)) {
+    for (const e of nb?.entries ?? []) if (e.shared) out.push({ ...e, clientId, seen: seen[`${clientId}:${e.id}`] === e.updatedAt });
+  }
+  return out.sort((a, b) => (b.sharedAt ?? b.updatedAt).localeCompare(a.sharedAt ?? a.updatedAt));
+}
+/** Marks a shared page as read. If the client edits it later, it shows as new again. */
+export async function markSeen(clientId: string, entryId: string, updatedAt: string) { await kv().hset(SEEN_KEY, `${clientId}:${entryId}`, updatedAt); }
+export async function unseenShared() { return (await allSharedPages()).filter((p) => !p.seen).length; }
