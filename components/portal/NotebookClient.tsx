@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import RichEditor from "./RichEditor";
+import { toText } from "@/lib/rich";
 
 type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string; editedBy?: string | null };
 type Prompt = { id: string; text: string; sessionId: string; createdAt: string };
@@ -106,7 +108,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
               <li key={e.id}>
                 <button type="button" className={`nb-item ${e.id === openId ? "on" : ""}`} aria-current={e.id === openId ? "true" : undefined} onClick={() => choose(e.id)}>
                   <span className="nb-item-title">{unread(e.id) && <span className="nb-dot" aria-label={`New note from ${owner}`} />}{label(e)}</span>
-                  <span className="nb-item-snip">{e.body.trim().slice(0, 90) || "Nothing written yet"}</span>
+                  <span className="nb-item-snip">{toText(e.body).replace(/\s+/g, " ").trim().slice(0, 90) || "Nothing written yet"}</span>
                   <span className="tiny muted">{day(e.updatedAt)}{unread(e.id) ? <span className="nb-badge reply">New note</span> : null}{!share ? null : e.shared ? <span className="nb-badge">Shared</span> : <span className="nb-badge private">Private</span>}</span>
                 </button>
               </li>
@@ -129,8 +131,7 @@ export default function NotebookClient({ initial, prompts, sessions, owner, api 
             {promptFor && <div className="nb-asked"><span className="eyebrow">{owner} asked</span><p style={{ margin: 0 }}>{promptFor.text}</p></div>}
             <label className="sr-only" htmlFor="nb-title">Page title</label>
             <input id="nb-title" className="nb-title" placeholder="Give this page a title" value={titleOf(open)} maxLength={140} onChange={(e) => edit(open.id, { title: e.target.value })} />
-            <label className="sr-only" htmlFor="nb-body">Your writing</label>
-            <textarea id="nb-body" className="nb-body" placeholder="Start writing…" value={open.body} onChange={(e) => edit(open.id, { body: e.target.value })} />
+            <RichEditor key={open.id} id="nb-body" label="Your writing" value={open.body} onChange={(html) => edit(open.id, { body: html })} />
             {notes.length > 0 && (
               <div className="nb-replies" aria-label={`Notes from ${owner}`}>
                 {notes.map((r) => (

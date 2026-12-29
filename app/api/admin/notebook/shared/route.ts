@@ -1,3 +1,4 @@
+import { cleanBody } from "@/lib/rich-server";
 import { error, json, requireAdmin } from "@/lib/http";
 import { getNotebook, LIMITS, saveNotebook, markSeen } from "@/lib/notebook";
 
@@ -11,7 +12,7 @@ export async function PUT(req: Request) {
   const e = nb.entries.find((x) => x.id === b.entryId);
   if (!e || !e.shared) return error("This page isn't shared with you anymore.", 409);
   if (typeof b.title === "string") e.title = b.title.slice(0, LIMITS.title);
-  if (typeof b.body === "string") e.body = b.body.slice(0, LIMITS.body);
+  if (typeof b.body === "string") e.body = cleanBody(b.body, LIMITS.body);
   e.updatedAt = new Date().toISOString();
   e.editedBy = "Jadon";
   await saveNotebook(nb);

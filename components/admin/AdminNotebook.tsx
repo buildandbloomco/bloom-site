@@ -1,10 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
 import NotebookClient from "@/components/portal/NotebookClient";
+import RichEditor, { RichView } from "@/components/portal/RichEditor";
+import { toHtml, toText } from "@/lib/rich";
 
 type Entry = { id: string; title: string; body: string; sessionId: string; promptId: string; shared: boolean; sharedAt: string | null; createdAt: string; updatedAt: string; editedBy?: string | null };
 type Reply = { id: string; entryId: string; body: string; createdAt: string; readAt: string | null };
-type Shared = Entry & { clientId: string; clientName: string; sessionTitle: string; promptText: string; seen: boolean; replies: Reply[]; hasEmail: boolean };
+type Shared = Entry & { clientId: string; clientName: string; sessionTitle: string; promptText: string; seen: boolean; replies: Reply[]; hasEmail: boolean; html: string };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** Your notebook: pages clients share with you, and your own private pages */
@@ -56,7 +58,7 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
     const res = await fetch("/api/admin/notebook/shared", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, entryId: p.id, title: eTitle, body: eBody }) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) { setEMsg(d.error || "Couldn't save. Try again."); return; }
-    setPages((all) => all.map((x) => (x.clientId === p.clientId && x.id === p.id ? { ...x, ...d.entry, seen: true } : x)));
+    setPages((all) => all.map((x) => (x.clientId === p.clientId && x.id === p.id ? { ...x, ...d.entry, html: toHtml(d.entry.body), seen: true } : x)));
     setEditing(false); setEMsg("Saved. They'll see a small \"Edited by Jadon\" note on this page.");
   }
   async function sendReply(p: Shared) {
@@ -119,7 +121,7 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
                   <li key={`${p.clientId}:${p.id}`}>
                     <button type="button" className={`nb-item ${openId === `${p.clientId}:${p.id}` ? "on" : ""}`} onClick={() => read(p)}>
                       <span className="nb-item-title">{!p.seen && <span className="nb-dot" aria-label="New" />}{p.title.trim() || "Untitled page"}</span>
-                      <span className="nb-item-snip">{p.body.trim().slice(0, 90) || "Nothing written yet"}</span>
+                      <span className="nb-item-snip">{toText(p.body).replace(/\s+/g, " ").trim().slice(0, 90) || "Nothing written yet"}</span>
                       <span className="tiny muted">Shared {day(p.sharedAt ?? p.updatedAt)}{p.updatedAt > (p.sharedAt ?? "") ? ` · updated ${day(p.updatedAt)}` : ""}</span>
                     </button>
                   </li>
@@ -139,8 +141,7 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
                   <div className="stack" style={{ gap: 12 }}>
                     <label className="sr-only" htmlFor="nb-edit-title">Page title</label>
                     <input id="nb-edit-title" className="nb-title" placeholder="Give this page a title" value={eTitle} maxLength={140} onChange={(e) => setETitle(e.target.value)} />
-                    <label className="sr-only" htmlFor="nb-edit-body">Page text</label>
-                    <textarea id="nb-edit-body" className="nb-body" value={eBody} onChange={(e) => setEBody(e.target.value)} />
+                    <RichEditor key={open.id} id="nb-edit-body" label="Page text" value={eBody} onChange={setEBody} />
                     <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => saveEdit(open)}>Save changes</button>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditing(false); setEMsg(""); }}>Cancel</button>
@@ -153,7 +154,7 @@ export default function AdminNotebook({ shared, mine, startTab, startClient }: {
                       <h2 className="nb-title" style={{ margin: 0, flex: 1, textTransform: "none", letterSpacing: 0, fontWeight: 400, color: "var(--espresso, #2a1c15)" }}>{(open.title === open.promptText.slice(0, 140) ? "" : open.title).trim() || "Untitled page"}</h2>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => startEdit(open)}>Edit page</button>
                     </div>
-                    <div className="nb-body nb-read">{open.body || "Nothing written yet."}</div>
+                    <RichView html={open.html} />
                   </>
                 )}
                 {eMsg && !editing && <span className="small" role="status">{eMsg}</span>}

@@ -66,7 +66,7 @@ export default function NotebookAdmin({ clientId, initial, sessions }: { clientI
               <strong>{e.title.trim() || "Untitled page"}</strong>
               <span className="tiny muted"> · shared {day(e.sharedAt ?? e.updatedAt)}{e.sessionId && sName(e.sessionId) ? ` · ${sName(e.sessionId)}` : ""}</span>
             </summary>
-            <p className="small" style={{ whiteSpace: "pre-wrap", margin: "8px 0 0" }}>{e.body || "No text yet."}</p>
+            {e.html ? <div className="small nb-mini nb-rich" style={{ margin: "8px 0 0" }} dangerouslySetInnerHTML={{ __html: e.html }} /> : <p className="small muted" style={{ margin: "8px 0 0" }}>No text yet.</p>}
           </details>
         ))}
       </div>

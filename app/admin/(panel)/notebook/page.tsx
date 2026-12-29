@@ -4,6 +4,7 @@ import { listClients } from "@/lib/data";
 import { getPlan } from "@/lib/workspace";
 import { getNotebook } from "@/lib/notebook";
 import AdminNotebook from "@/components/admin/AdminNotebook";
+import { showBody } from "@/lib/rich-server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function NotebookAdminPage({ searchParams }: { searchParams
   })));
   const pages = shared
     .filter((p) => names.has(p.clientId))
-    .map((p) => ({ ...p, clientName: names.get(p.clientId)!, sessionTitle: extra.get(p.clientId)?.sessions.get(p.sessionId) ?? "", promptText: extra.get(p.clientId)?.prompts.get(p.promptId) ?? "", replies: (replies[p.clientId] ?? []).filter((r) => r.entryId === p.id), hasEmail: !!clients.find((c) => c.id === p.clientId)?.email }));
+    .map((p) => ({ ...p, clientName: names.get(p.clientId)!, sessionTitle: extra.get(p.clientId)?.sessions.get(p.sessionId) ?? "", promptText: extra.get(p.clientId)?.prompts.get(p.promptId) ?? "", html: showBody(p.body), replies: (replies[p.clientId] ?? []).filter((r) => r.entryId === p.id), hasEmail: !!clients.find((c) => c.id === p.clientId)?.email }));
   return (
     <div className="stack" style={{ gap: 20 }}>
       <div>

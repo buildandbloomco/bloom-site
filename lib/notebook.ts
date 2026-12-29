@@ -1,6 +1,7 @@
 import "server-only";
 import { kv } from "./kv";
 import { newId } from "./crypto";
+import { showBody } from "./rich-server";
 
 /**
  * A client's notebook. Entries are private to the client unless they turn on "Share with Jadon".
@@ -25,7 +26,7 @@ export interface NotebookPrompt { id: string; text: string; sessionId: string; c
 export interface Notebook { clientId: string; entries: NotebookEntry[]; prompts: NotebookPrompt[] }
 
 const KEY = "bb:notebooks";
-export const LIMITS = { entries: 500, title: 140, body: 20000, prompt: 400, prompts: 60 };
+export const LIMITS = { entries: 500, title: 140, body: 80000, prompt: 400, prompts: 60 };
 
 export async function getNotebook(clientId: string): Promise<Notebook> {
   const nb = await kv().hget<Notebook>(KEY, clientId);
@@ -53,7 +54,7 @@ export function sharedView(nb: Notebook) {
   return {
     prompts: nb.prompts,
     answered: nb.entries.filter((e) => e.promptId).map((e) => e.promptId),
-    entries: nb.entries.filter((e) => e.shared).sort((a, b) => (b.sharedAt ?? "").localeCompare(a.sharedAt ?? "")),
+    entries: nb.entries.filter((e) => e.shared).map((e) => ({ ...e, html: showBody(e.body) })).sort((a, b) => (b.sharedAt ?? "").localeCompare(a.sharedAt ?? "")),
   };
 }
 export type SharedNotebook = ReturnType<typeof sharedView>;

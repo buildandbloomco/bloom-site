@@ -1,5 +1,6 @@
 import { currentClient, isAdmin } from "@/lib/auth";
 import { rateLimit } from "@/lib/data";
+import { cleanBody } from "@/lib/rich-server";
 import { error, json } from "@/lib/http";
 import { notifyAdmin } from "@/lib/notify";
 import { getNotebook, LIMITS, newEntry, saveNotebook } from "@/lib/notebook";
@@ -41,7 +42,7 @@ export async function PUT(req: Request) {
   const plan = await getPlan(client!.id);
   const wasShared = e.shared;
   if (typeof b.title === "string") e.title = b.title.slice(0, LIMITS.title);
-  if (typeof b.body === "string") e.body = b.body.slice(0, LIMITS.body);
+  if (typeof b.body === "string") e.body = cleanBody(b.body, LIMITS.body);
   if (typeof b.sessionId === "string") e.sessionId = plan.sessions.some((s) => s.id === b.sessionId) ? b.sessionId : "";
   if (typeof b.shared === "boolean") { e.shared = b.shared; e.sharedAt = b.shared ? (wasShared ? e.sharedAt : new Date().toISOString()) : null; }
   e.updatedAt = new Date().toISOString();
