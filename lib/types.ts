@@ -258,6 +258,8 @@ export interface Consult {
 export interface Lead {
   id: string;
   createdAt: string;
+  /** Emails you sent them from the lead page */
+  emailed?: { at: string; subject: string }[];
   status: "new" | "contacted" | "converted" | "closed";
   /** "personal" = an individual, e.g. a Reset Circle guest who is not here for a business */
   lane: "orgs" | "business" | "personal" | "other";

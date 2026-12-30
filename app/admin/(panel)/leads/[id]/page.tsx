@@ -6,6 +6,8 @@ import { getCatalog, getClient } from "@/lib/data";
 import { decryptCode } from "@/lib/crypto";
 import { shortDate } from "@/lib/format";
 import LeadActions from "@/components/admin/LeadActions";
+import { emailBrand } from "@/lib/email";
+import { fromAddress } from "@/lib/invite";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,7 @@ function Row({ k, v }: { k: string; v: string | undefined | null }) {
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [lead, catalog] = await Promise.all([getLead(id), getCatalog()]);
+  const [lead, catalog, brand] = await Promise.all([getLead(id), getCatalog(), emailBrand()]);
   if (!lead) notFound();
   const linked = lead.clientId ? await getClient(lead.clientId) : null;
   const guest = linked?.kind === "guest" ? { clientId: linked.id, code: linked.codeEnc ? decryptCode(linked.codeEnc) : "" } : null;
@@ -88,7 +90,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
         <div className="sticky-col">
-          <LeadActions lead={lead} guest={guest} />
+          <LeadActions lead={lead} guest={guest} brand={brand} from={fromAddress()} />
         </div>
       </div>
     </div>
